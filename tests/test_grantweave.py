@@ -611,11 +611,10 @@ class GrantWeaveTest(unittest.TestCase):
         self.as_user(SPONSOR, now=T0 + 12999)
         with self.assertRaises(gw.gl.vm.UserError):
             self.c.reclaim_expired("r1", "pa")
-        self.as_user(ALICE, now=T0 + 13000)
+        self.as_user(DAVE, now=T0 + 13000)  # anyone may trigger
+        self.c.reclaim_expired("r1", "pa")  # money still to sponsor
         with self.assertRaises(gw.gl.vm.UserError):
-            self.c.reclaim_expired("r1", "pa")  # only sponsor
-        self.as_user(SPONSOR, now=T0 + 13000)
-        self.c.reclaim_expired("r1", "pa")
+            self.c.reclaim_expired("r1", "pa")  # exactly once
         self.assertEqual(self.credit(SPONSOR), 3 * GEN)
         self.assertEqual(self.prop("pa")["milestone_state"],
                          "CLAWED_BACK")
@@ -624,14 +623,14 @@ class GrantWeaveTest(unittest.TestCase):
     def test_reclaim_submitted_awaiting_judgement_blocked(self):
         self.finalized()
         self.submit_milestone(now=T0 + 12900)  # timely
-        self.as_user(SPONSOR, now=T0 + 99999)
+        self.as_user(SPONSOR, now=T0 + 20000)
         with self.assertRaises(gw.gl.vm.UserError):
             self.c.reclaim_expired("r1", "pa")
-        # judging after deadline still works for timely submission
-        self.judge("DELIVERED", now=T0 + 100000)
+        # judging after milestone deadline, before hard deadline, works
+        self.judge("DELIVERED", now=T0 + 32999)
         self.assertEqual(self.credit(ALICE), 5 * GEN)
 
-    def test_reclaim_inconclusive_only_after_grace(self):
+    def test_reclaim_never_for_fetch_error_settle_ratio_only(self):
         self.finalized()
         for i in range(gw.MAX_MILESTONE_SUBMISSIONS):
             self.submit_milestone(
@@ -644,14 +643,22 @@ class GrantWeaveTest(unittest.TestCase):
         with self.assertRaises(gw.gl.vm.UserError):
             self.submit_milestone(now=T0 + 5000,
                                   url="https://example.com/down9")
-        # sponsor cannot reclaim at deadline, only after grace
-        self.as_user(SPONSOR, now=T0 + 13000)
+        # v3.1: reclaim NEVER applies to inconclusive evidence, at
+        # deadline, after old grace, or after hard deadline; only
+        # settle_inconclusive by committed 50% ratio.
+        for who, now in ((SPONSOR, T0 + 13000),
+                         (SPONSOR, T0 + 13000 + 7 * 24 * 3600),
+                         (DAVE, T0 + 33000), (ALICE, T0 + 99999)):
+            self.as_user(who, now=now)
+            with self.assertRaises(gw.gl.vm.UserError):
+                self.c.reclaim_expired("r1", "pa")
+        alice0, sponsor0 = self.credit(ALICE), self.credit(SPONSOR)
+        self.as_user(DAVE, now=T0 + 33000)
+        self.c.settle_inconclusive("r1", "pa")
+        self.assertEqual(self.credit(ALICE) - alice0, 3 * GEN // 2)
+        self.assertEqual(self.credit(SPONSOR) - sponsor0, 3 * GEN // 2)
         with self.assertRaises(gw.gl.vm.UserError):
-            self.c.reclaim_expired("r1", "pa")
-        self.as_user(SPONSOR,
-                     now=T0 + 13000 + gw.MILESTONE_GRACE_SECS)
-        self.c.reclaim_expired("r1", "pa")
-        self.assertEqual(self.credit(SPONSOR), 3 * GEN)
+            self.c.settle_inconclusive("r1", "pa")
         self.assertConserved()
 
     def test_milestone_submit_after_deadline_rejected(self):
@@ -1066,7 +1073,7 @@ class GrantWeaveTest(unittest.TestCase):
         self.assertEqual(self.credit(SPONSOR), 3 * GEN // 2)
         self.assertConserved()
 
-    def test_reclaim_pin_mismatch_exhausted_after_grace(self):
+    def test_reclaim_never_for_pin_mismatch_settle_ratio_only(self):
         self.finalized()
         no_quote = b"<html><body><p>Evidence page that never shows " \
                    b"the committed sentence.</p></body></html>"
@@ -1079,13 +1086,15 @@ class GrantWeaveTest(unittest.TestCase):
             self.c.judge_milestone("r1", "pa")
             self.assertEqual(self.prop("pa")["milestone_state"],
                              "PIN_MISMATCH")
-        self.as_user(SPONSOR, now=T0 + 13000)
-        with self.assertRaises(gw.gl.vm.UserError):
-            self.c.reclaim_expired("r1", "pa")   # grace not over
-        self.as_user(SPONSOR,
-                     now=T0 + 13000 + gw.MILESTONE_GRACE_SECS)
-        self.c.reclaim_expired("r1", "pa")
-        self.assertEqual(self.credit(SPONSOR), 3 * GEN)
+        for who, now in ((SPONSOR, T0 + 13000), (DAVE, T0 + 99999)):
+            self.as_user(who, now=now)
+            with self.assertRaises(gw.gl.vm.UserError):
+                self.c.reclaim_expired("r1", "pa")
+        alice0, sponsor0 = self.credit(ALICE), self.credit(SPONSOR)
+        self.as_user(DAVE, now=T0 + 33000)
+        self.c.settle_inconclusive("r1", "pa")
+        self.assertEqual(self.credit(ALICE) - alice0, 3 * GEN // 2)
+        self.assertEqual(self.credit(SPONSOR) - sponsor0, 3 * GEN // 2)
         self.assertConserved()
 
     # v2: accounting -------------------------------------------------------------
@@ -1247,7 +1256,7 @@ class GrantWeaveTest(unittest.TestCase):
         self.assertEqual(len(page2), 1)
         self.assertEqual(self.c.get_round("nope"), "")
         self.assertEqual(self.c.get_proposal("r1", "nope"), "")
-        self.assertEqual(self.c.get_protocol_version(), "grantweave-v3")
+        self.assertEqual(self.c.get_protocol_version(), "grantweave-v3.1")
         self.assertFalse(hasattr(self.c, "sweep"))
         self.assertFalse(hasattr(self.c, "withdraw_pool"))
 
@@ -1287,6 +1296,106 @@ class GrantWeaveTest(unittest.TestCase):
                          locked - locked // 2)
         with self.assertRaises(gw.gl.vm.UserError):
             self.c.settle_inconclusive("r1", "pa")  # exactly once
+        self.assertConserved()
+
+    # v3.1 settlement precedence -------------------------------------------
+    def test_hard_deadline_precedence_settle_first_then_judge_blocked(self):
+        self.finalized(); self.submit_milestone()
+        # boundary: 1s before hard deadline settle blocked, judge open
+        self.as_user(DAVE, now=T0 + 32999)
+        with self.assertRaises(gw.gl.vm.UserError):
+            self.c.settle_inconclusive("r1", "pa")
+        # at hard deadline judge blocked even with DELIVERED queued
+        stub.queue_judgement(gl, EVIDENCE,
+            {"verdict": "DELIVERED", "completion_bp": 10000,
+             "reason": "done"})
+        self.as_user(DAVE, now=T0 + 33000)
+        with self.assertRaises(gw.gl.vm.UserError):
+            self.c.judge_milestone("r1", "pa")
+        self.assertEqual(self.prop("pa")["milestone_state"], "SUBMITTED")
+        alice0, sponsor0 = self.credit(ALICE), self.credit(SPONSOR)
+        self.c.settle_inconclusive("r1", "pa")
+        self.assertEqual(self.credit(ALICE) - alice0, 3 * GEN // 2)
+        self.assertEqual(self.credit(SPONSOR) - sponsor0, 3 * GEN // 2)
+        # double settlement every path blocked
+        for fn in ("settle_inconclusive", "reclaim_expired",
+                   "settle_milestone", "judge_milestone"):
+            self.as_user(DAVE, now=T0 + 33001)
+            with self.assertRaises(gw.gl.vm.UserError, msg=fn):
+                getattr(self.c, fn)("r1", "pa")
+        self.assertConserved()
+
+    def test_hard_deadline_precedence_judge_first_then_settle_blocked(self):
+        self.finalized(); self.submit_milestone()
+        self.judge("DELIVERED", now=T0 + 32999)  # last judgeable second
+        self.assertEqual(self.prop("pa")["milestone_state"], "RELEASED")
+        self.as_user(DAVE, now=T0 + 33000)
+        with self.assertRaises(gw.gl.vm.UserError):
+            self.c.settle_inconclusive("r1", "pa")
+        with self.assertRaises(gw.gl.vm.UserError):
+            self.c.reclaim_expired("r1", "pa")
+        self.assertEqual(self.credit(ALICE), 5 * GEN)
+        self.assertConserved()
+
+    def test_evidence_mismatch_reclaim_blocked_settle_ratio(self):
+        self.finalized()
+        self.submit_milestone()
+        swapped = ("<html><body><p>" + EVIDENCE_QUOTE + " " +
+                   "totally different delivery claims " * 20 +
+                   "</p></body></html>").encode()
+        stub.queue_judgement(gl, swapped, None)
+        self.as_user(DAVE, now=T0 + 4100)
+        self.c.judge_milestone("r1", "pa")
+        self.assertEqual(self.prop("pa")["milestone_state"],
+                         "EVIDENCE_MISMATCH")
+        self.as_user(SPONSOR, now=T0 + 99999)
+        with self.assertRaises(gw.gl.vm.UserError):
+            self.c.reclaim_expired("r1", "pa")
+        alice0, sponsor0 = self.credit(ALICE), self.credit(SPONSOR)
+        self.as_user(DAVE, now=T0 + 33000)
+        self.c.settle_inconclusive("r1", "pa")
+        self.assertEqual(self.credit(ALICE) - alice0, 3 * GEN // 2)
+        self.assertEqual(self.credit(SPONSOR) - sponsor0, 3 * GEN // 2)
+        self.assertConserved()
+
+    def test_settle_inconclusive_odd_wei(self):
+        # pool with odd wei so locked tranche is odd; ratio 3333bp via
+        # direct round param is fixed 5000 in helper, so craft odd lock:
+        # pool 10 GEN + 1 wei, single funded applicant cap 50%.
+        self.create()
+        self.submit("pa", ALICE, requested=GEN + 1)
+        self.score("pa", 80)
+        self.as_user(DAVE, now=T0 + 3000); self.c.finalize("r1")
+        locked = self.prop("pa")["tranche2_locked_wei"]
+        self.assertEqual(locked % 2, 1, locked)
+        self.submit_milestone()
+        alice0, sponsor0 = self.credit(ALICE), self.credit(SPONSOR)
+        self.as_user(DAVE, now=T0 + 33000)
+        self.c.settle_inconclusive("r1", "pa")
+        released = locked * 5000 // 10000
+        self.assertEqual(self.credit(ALICE) - alice0, released)
+        self.assertEqual(self.credit(SPONSOR) - sponsor0,
+                         locked - released)
+        self.assertEqual(released + (locked - released), locked)
+        self.assertConserved()
+
+    def test_pending_verdict_settles_as_judged_after_hard_deadline(self):
+        self.finalized(); self.submit_milestone()
+        self.judge("PARTIAL", completion=6000, now=T0 + 32900)
+        # appeal window would run past hard deadline; appeal blocked
+        # at/after hard, standing verdict settles as judged by anyone.
+        with self.assertRaises(gw.gl.vm.UserError):
+            self.appeal_milestone(
+                {"verdict": "DELIVERED", "completion_bp": 10000,
+                 "reason": "done"}, now=T0 + 33000)
+        alice0, sponsor0 = self.credit(ALICE), self.credit(SPONSOR)
+        self.settle(now=T0 + 33000)
+        self.assertEqual(self.credit(ALICE) - alice0,
+                         3 * GEN * 6000 // 10000)
+        self.assertEqual(self.credit(SPONSOR) - sponsor0,
+                         3 * GEN - 3 * GEN * 6000 // 10000)
+        with self.assertRaises(gw.gl.vm.UserError):
+            self.settle(now=T0 + 33001)
         self.assertConserved()
 
 

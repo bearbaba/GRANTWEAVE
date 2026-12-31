@@ -52,11 +52,17 @@ page missing its pinned quote yields PIN_MISMATCH: no score is
 recorded, no tranche is clawed back, and the step is retryable up to a
 bounded attempt budget. Only a conclusive PARTIAL / NOT_DELIVERED
 judgement (settled after its appeal window), or no milestone
-submission by the deadline, claws tranche 2 back. The one disclosed
-exception: if milestone evidence stays inconclusive after the attempt
-budget AND a 7-day grace past the milestone deadline, the sponsor may
-reclaim tranche 2 (liveness); the applicant had the whole window plus
-grace and up to 3 evidence submissions to present a fetchable page carrying its pinned quote.
+submission by the deadline, claws tranche 2 back. Terminal paths are exclusive (v3.1): reclaim_expired exists ONLY for
+state NONE (no timely milestone submission) at/after the milestone
+deadline, is callable by anyone, and always credits the sponsor.
+FETCH_ERROR / PIN_MISMATCH / EVIDENCE_MISMATCH (and SUBMITTED stuck in
+persistent UNDETERMINED) can ONLY terminally settle via
+settle_inconclusive at/after the hard settlement deadline, splitting
+by the pre-committed inconclusive_applicant_bp ratio - never 100% to
+the sponsor. Precedence at the hard deadline: judge_milestone and
+appeal_milestone are open strictly BEFORE it; at/after it no new
+judging or appeal starts, inconclusive states settle by ratio, and a
+PENDING_SETTLEMENT verdict already judged settles as judged.
 
 Anti-sybil (deterministic part): one proposal per applicant address per
 round; the sponsor cannot apply to their own round; a canonical
@@ -98,7 +104,7 @@ import json
 import re
 from datetime import datetime, timezone
 
-PROTOCOL = "grantweave-v3"
+PROTOCOL = "grantweave-v3.1"
 MIN_POOL_WEI = 10 ** 16            # 0.01 GEN (testnet-demo friendly)
 MAX_POOL_WEI = 100 * 10 ** 18      # 100 GEN
 MIN_SUBMIT_WINDOW = 120
@@ -127,7 +133,6 @@ NEAR_DUP_THRESHOLD_BP = 7500       # token Jaccard >= 75% = near-duplicate
 STOPWORDS = frozenset(
     "a an and are as at be by for from in into is it of on or our "
     "that the their this to we will with".split())
-MILESTONE_GRACE_SECS = 7 * 24 * 3600
 SCORE_TOTAL_TOLERANCE = 10
 SCORE_CRITERION_TOLERANCE = 20
 COMPLETION_TOLERANCE_BP = 1500
@@ -1270,6 +1275,9 @@ class GrantWeave(gl.Contract):
                  "no milestone evidence awaiting judgement")
         _require(prop["tranche2_locked_wei"] > 0,
                  "no locked tranche for this proposal")
+        _require(_now() < rnd["hard_settlement_deadline"],
+                 "hard settlement deadline reached: settle_inconclusive "
+                 "is the only terminal path")
         result = self._run_milestone_judging(
             prop["milestone"], prop["evidence_url"],
             prop["evidence_note"], prop["evidence_pinned_quote"],
@@ -1317,6 +1325,9 @@ class GrantWeave(gl.Contract):
                  "milestone appeal already used")
         _require(_now() < prop["milestone_appeal_deadline"],
                  "milestone appeal window closed")
+        _require(_now() < rnd["hard_settlement_deadline"],
+                 "hard settlement deadline reached: no new appeal, "
+                 "standing verdict settles as judged")
         canonical = _canonical_url(evidence_url)
         note = _clean(note, MAX_NOTE_CHARS)
         _require(len(note) > 0, "appeal evidence note is empty")
@@ -1362,7 +1373,8 @@ class GrantWeave(gl.Contract):
         _require(prop["milestone_state"] == "PENDING_SETTLEMENT",
                  "no pending milestone verdict to settle")
         _require(_now() >= prop["milestone_appeal_deadline"]
-                 or prop["milestone_appealed"],
+                 or prop["milestone_appealed"]
+                 or _now() >= rnd["hard_settlement_deadline"],
                  "milestone appeal window still open")
         self._settle_milestone(rnd, prop)
 
@@ -1401,29 +1413,25 @@ class GrantWeave(gl.Contract):
 
     @gl.public.write
     def reclaim_expired(self, round_id: str, proposal_id: str) -> None:
-        """Sponsor reclaims locked tranche 2 when the applicant never
-        submitted evidence by the milestone deadline, or when evidence
-        stayed inconclusive (FETCH_ERROR, submission budget exhausted)
-        past deadline + grace. A timely SUBMITTED evidence awaiting
-        judgement, or a PENDING_SETTLEMENT verdict inside/after its
-        appeal window, can never be reclaimed - it must be judged /
-        settled, which pays the sponsor any clawback share."""
+        """Anyone reclaims locked tranche 2 to the SPONSOR only when
+        the applicant never submitted milestone evidence by the
+        milestone deadline (state NONE, at/after the deadline).
+        This is the sole reclaim path: a timely submission in
+        SUBMITTED / FETCH_ERROR / PIN_MISMATCH / EVIDENCE_MISMATCH can
+        never be reclaimed here, however exhausted or old - its only
+        terminal path is settle_inconclusive at/after the hard
+        settlement deadline, splitting by the pre-committed ratio.
+        PENDING_SETTLEMENT settles as judged. Exactly-once."""
         rnd = self._round(_check_id(round_id))
         prop = self._proposal(rnd["round_id"], _check_id(proposal_id))
         _require(rnd["state"] == "FINALIZED", "round not finalized")
-        _require(_sender() == rnd["sponsor"], "only sponsor reclaims")
         _require(prop["tranche2_locked_wei"] > 0,
                  "no locked tranche for this proposal")
-        now = _now()
-        never_submitted = prop["milestone_state"] == "NONE" \
-            and now >= rnd["milestone_deadline"]
-        inconclusive_exhausted = \
-            prop["milestone_state"] in ("FETCH_ERROR", "PIN_MISMATCH", "EVIDENCE_MISMATCH") \
-            and prop["milestone_submissions"] \
-            >= MAX_MILESTONE_SUBMISSIONS \
-            and now >= rnd["milestone_deadline"] + MILESTONE_GRACE_SECS
-        _require(never_submitted or inconclusive_exhausted,
-                 "tranche not reclaimable yet")
+        _require(prop["milestone_state"] == "NONE",
+                 "only never-submitted (NONE) tranches reclaim; "
+                 "inconclusive evidence settles by committed ratio")
+        _require(_now() >= rnd["milestone_deadline"],
+                 "milestone deadline not reached")
         locked = prop["tranche2_locked_wei"]
         prop["tranche2_locked_wei"] = 0
         prop["milestone_state"] = "CLAWED_BACK"
