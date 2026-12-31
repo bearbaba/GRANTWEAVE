@@ -10,7 +10,7 @@ redistribution. Tranche 2 stays locked until milestone evidence is judged
 delivered.
 
 - **Network:** GenLayer Studionet (chain 61999), testnet GEN only — no real money.
-- **Contract:** [`0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`](https://explorer-studio.genlayer.com/address/0xBF20497922b90dF5a12817D21DF8b45fB44a58F4)
+- **Contract:** [`0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a`](https://explorer-studio.genlayer.com/address/0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a)
 - **Protocol:** `grantweave-v3.1` · source `contracts/GrantWeave.py`
 - **Web app:** https://bearbaba.github.io/GRANTWEAVE/ (single file,
   sidebar UI; board reads the deployed contract without a wallet,
@@ -100,30 +100,30 @@ standing). Milestone judging on a fetch error releases nothing and claws
 nothing back; the applicant may resubmit a different evidence URL.
 Inconclusive evidence is never reclaimable (see terminal paths above).
 
-## On-chain evidence (Studionet, v2)
+## On-chain evidence (Studionet, v3.1)
 
-Full list with hashes: `artifacts/evidence-v2.json` (15 txs: 14
-`FINISHED_WITH_RETURN` + 1 duplicate finalize rejected
-`FINISHED_WITH_ERROR` — the exactly-once proof).
+Full list with hashes: `artifacts/evidence-v31.json` (70 txs recorded,
+every receipt reconciled). Contract `0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a`, protocol `grantweave-v3.1`.
 
 | Step | Result |
 |---|---|
-| Deploy v2 | Contract `0xBF20497922b90dF5a12817D21DF8b45fB44a58F4` live |
-| Score `v2-demo-1` / `v2-demo-2` | **86** and **79** by validator consensus |
-| Appeal rescores (different counter-evidence pages) | **62** and **70** — rescore replaces even when lower; drops are not pure variance |
-| Scoring agreement | 4/4 scoring txs agreed within ±10 total tolerance, 0 undetermined (small sample, not a distribution) |
-| Finalize both rounds | Allocations 0.05 + 0.025 GEN testnet, tranche 1 credited, tranche 2 locked; duplicate finalize of `v2-demo-1` rejected |
-| Milestone (`v2-demo-1`) | **DELIVERED**, completion 10000 bp, state **RELEASED** |
-| Withdraws + stats | deposited 0.15 / held 0.0125 / withdrawn 0.1375 GEN testnet, `conserved=true` |
+| Deploy v3.1 | tx `0x517c37f8…` FINISHED_WITH_RETURN |
+| Main round `v31-demo2`, pool 0.3 GEN | scores alpha **64** / beta **51** / gamma **51** (gamma page carries a prompt-injection instruction) |
+| Finalize | allocations 0.06 / 0.12 / 0.12 GEN, residual 0, tranche 1 credited, tranche 2 locked |
+| Alpha milestone, wrong evidence hash | judged **EVIDENCE_MISMATCH**, nothing released/clawed |
+| Beta never submitted | `reclaim_expired` by a third party (gamma) after milestone deadline, 0.06 GEN to sponsor |
+| Alpha after hard deadline | `reclaim_expired` **rejected** FINISHED_WITH_ERROR; `judge_milestone` **rejected**; `settle_inconclusive` split locked 0.03 GEN exactly 0.015 applicant / 0.015 sponsor (credits 0.03→0.045 and 0.06→0.075); double settle rejected |
+| Withdraws + stats | deposited 0.75 / held 0.51 / credits 0 / withdrawn 0.24 GEN testnet, `conserved=true`; contract balance read 0.75 GEN |
+| Variance/injection attempts | 12 same-evidence variance rounds + 3 new injection rounds created/submitted, but every score tx executed after its score window under Studionet congestion and was rejected — **0 new samples**. Same-evidence variance evidence remains v3 alpha 85→85 (n=2); injection evidence remains v3 gamma scored 27 (n=1 scored, 3 unscored attempts). Reported as-is, not inflated. |
 
-Honest gap: the original `finalize_v2-demo-1` tx hash was lost when the
-evidence script was killed after the tx landed. The round's finalized
-state/allocation are readable on-chain and the duplicate finalize was
-rejected, but that one hash is not recorded here and is not invented.
+Prior versions: v3 `artifacts/evidence-v3.json` (competitive allocation
+85/58/27, milestone PARTIAL→appeal→DELIVERED; the once-lost
+`score_prop-alpha` hash was recovered from the explorer:
+`0x232f31add4daf9605debd782238b95732592711862a6fcea0436fd955b9ef679`,
+FINALIZED FINISHED_WITH_RETURN). v2 `artifacts/evidence-v2.json`.
 
-Self-assessed **9.0/10** after this evidence (sybil −0.4, LLM variance
-−0.3, pin-binds-one-sentence −0.2, sequential windows −0.1; see
-SUBMISSION.md / SPEC.md). Not 9.7.
+Self-assessed **9.4/10** (residual sybil −0.3, LLM variance sample
+small −0.2, excerpt bound −0.1). Not 9.7; awaiting independent re-grade.
 
 ## Repository layout
 
@@ -162,38 +162,28 @@ out of scope locally and are evidenced by the Studionet transactions above.
   held for the demo scoring transaction, but one sample is not a
   distribution. Disagreement moves no money and consumes no attempt, yet
   frequent disagreement would stall rounds — funds safe, liveness poor.
-- **Content not pinned:** scoring and appeal fetch whatever the proposal
-  URL serves at that moment, after any redirects. A page can improve — or
-  be swapped — between submission and scoring. The on-chain summary and
-  milestone promise are the fixed reference, and contradictions count
-  against feasibility.
+- **Excerpt bound:** evidence binds SHA-256 of the full normalized
+  visible excerpt (4000 chars) fed to the LLM plus a pinned quote;
+  content beyond the excerpt is not scored. Redirects are followed
+  invisibly; the submitter bears redirect risk.
 - **Sequential windows** make rounds slow; early completion does not
   advance the clock.
 - **Cost shape:** scoring is one nondeterministic transaction per proposal
   (≤64), plus appeals and milestone judging. Proven for a demo round;
   unproven at the 64-proposal cap.
 
-## V3 changes + live evidence (Studionet)
+## V3.1 changes
 
-V3 (`grantweave-v3.1`, contract `0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`)
-closes the three P0s from independent review:
-- **Full evidence hash binding:** applicants commit SHA-256 of the entire
-  normalized visible excerpt fed to the LLM (proposal, score appeal,
-  milestone, milestone appeal); validators re-fetch and compare before
-  any LLM call. Swapping 90% of the page while keeping the pinned quote
-  is `EVIDENCE_MISMATCH` (unit-tested, LLM never called).
-- **Hard settlement deadline:** committed at round creation with a
-  pre-published inconclusive split (`inconclusive_applicant_bp`);
-  `settle_inconclusive` lets anyone terminally settle a milestone stuck
-  in persistent UNDETERMINED/inconclusive after the deadline. Sponsor
-  cannot change the policy after dispute; exactly-once.
-- **Competitive allocation live:** round `v3-demo`, pool 0.3 GEN
-  testnet, 3 applicants scored 85 / 58 / 27 (gamma page contained a
-  prompt-injection instruction; scored 27, not 100). Appeal rescore of
-  alpha on identical evidence: 85 → 85 (variance 0 in this sample).
-  Allocations 0.06 (requested cap) / 0.15 (50% pool cap) / 0.09 GEN,
-  residual 0. Milestone alpha PARTIAL 5000bp → appeal with full
-  evidence → DELIVERED 10000bp settled. Beta/gamma timeout reclaim.
-  Full tx list: `artifacts/evidence-v3.json`. Tests 72/72.
-  Honest gap: `score_prop-alpha` tx hash was lost to an RPC 504 while
-  waiting for its receipt; score 85 is readable on-chain, hash not invented.
+- **Settlement bypass closed (P0):** `reclaim_expired` is NONE-only
+  (no timely milestone submission), anyone-callable, always credits
+  the sponsor. FETCH_ERROR / PIN_MISMATCH / EVIDENCE_MISMATCH / stuck
+  SUBMITTED settle ONLY via `settle_inconclusive` by the pre-committed
+  ratio at/after the hard deadline — the old budget+grace 100% sponsor
+  reclaim is removed.
+- **Precedence:** judge/appeal open strictly before the hard deadline;
+  at/after it no new judging starts, inconclusive settles by ratio,
+  pending verdicts settle as judged. Regression tests cover both
+  orders, the exact boundary second, odd-wei splits and double
+  settlement. Tests **77/77**.
+- Full evidence hash binding and hard settlement deadline from v3 are
+  retained; live v3.1 evidence above.

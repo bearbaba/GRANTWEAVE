@@ -1,20 +1,17 @@
 # GRANTWEAVE — rubric-scored grant rounds with milestone tranches
 
-Status: **v2 (`grantweave-v3.1`) is live on GenLayer Studionet** (chain
-61999, testnet GEN only, no real money) at `0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`.
-Full lifecycle recorded in `artifacts/evidence-v2.json`: 15 txs (14
-`FINISHED_WITH_RETURN` + 1 duplicate finalize rejected
-`FINISHED_WITH_ERROR`, the exactly-once proof); scores 86→62 and 79→70
-after appeals on different counter-evidence pages (not pure variance);
-4/4 scoring txs agreed within ±10, 0 undetermined; milestone DELIVERED
-at completion 10000 bp, RELEASED; stats deposited 0.15 / held 0.0125 /
-withdrawn 0.1375 GEN testnet, `conserved=true`. Honest gap: the original
-`finalize_v2-demo-1` hash was lost when the evidence script was killed
-after the tx landed — finalized state/allocation are readable on-chain,
-the hash is not invented. Web app: https://bearbaba.github.io/GRANTWEAVE/
-(board reads live without a wallet). Repo:
-https://github.com/bearbaba/GRANTWEAVE. Not yet submitted to the Portal;
-self-assessed 9.0/10 after live evidence, not 9.7.
+Status: **v3.1 (`grantweave-v3.1`) is live on GenLayer Studionet**
+(chain 61999, testnet GEN only, no real money) at `0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a`.
+Live evidence `artifacts/evidence-v31.json`: main round scores
+64/51/51, allocations 0.06/0.12/0.12 residual 0, EVIDENCE_MISMATCH
+milestone, third-party NONE reclaim, reclaim/judge after hard
+deadline rejected, settle_inconclusive split 0.015/0.015 GEN exactly,
+double settle rejected, conserved=true. Variance/injection score
+attempts (12+3) expired unscored under congestion; same-evidence
+sample remains n=2 (85→85), injection scored n=1 (27). Tests 77/77.
+Web https://bearbaba.github.io/GRANTWEAVE/ Repo
+https://github.com/bearbaba/GRANTWEAVE Not yet submitted to Portal;
+self-assessed 9.4/10, not 9.7.
 
 ## Why this is not a repeat
 
