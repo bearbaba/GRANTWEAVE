@@ -1,6 +1,6 @@
 # GRANTWEAVE — security model
 
-Scope: `contracts/GrantWeave.py` (`grantweave-v3`), live on GenLayer
+Scope: `contracts/GrantWeave.py` (`grantweave-v3.1`), live on GenLayer
 Studionet (chain 61999, testnet only, no real money) at `0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`.
 Live evidence: `artifacts/evidence-v2.json` — 15 txs (14
 `FINISHED_WITH_RETURN` + 1 duplicate finalize rejected
@@ -58,7 +58,7 @@ states what the contract defends, how, and — explicitly — what it does not.
 | Appeal abuse (spam, rival sabotage, sponsor meddling) | Own proposal/verdict only, exactly once each, window-bound; rescore/rejudgement replaces the original even if lower/worse, so frivolous appeals are self-punishing; sponsor cannot appeal; milestone appeal requires new pinned evidence and only against PARTIAL/NOT_DELIVERED pending settlement | Applicant can improve their page during an appeal window; the pinned quote must remain present, but the rest of the page can change. Sponsor has no appeal against DELIVERED milestone verdicts. |
 | Pool drain by one whale proposal | `cap_bp ≤ 5000` protocol-wide (max 50% to any applicant); requested-amount cap; water-filling redistributes capped surplus | A sponsor choosing a 50% cap and a low threshold is exercising their own published policy; applicants see it before applying. |
 | Rounding dust theft / leak | Floors + dust to sponsor; conservation asserted per write; randomized property test | — |
-| Fetch-failure / pin-mismatch griefing (site down or committed quote dropped at judging) | `FETCH_ERROR` and `PIN_MISMATCH` are agreed inconclusive outcomes treated identically: never a punitive zero, never a clawback; 3 scoring attempts, 3 appeal attempts, 3 milestone submissions, 3 milestone-appeal attempts; timely milestone submission and pending verdicts are un-reclaimable and judgeable/settleable after deadlines | After the milestone submission budget **and** a 7-day grace past the deadline, the sponsor may reclaim tranche 2 (liveness trade-off). An applicant whose host is down, or whose pinned quote stays missing, for the whole window plus grace loses tranche 2. Disclosed in-contract. |
+| Fetch-failure / pin-mismatch griefing (site down or committed quote dropped at judging) | `FETCH_ERROR` and `PIN_MISMATCH` are agreed inconclusive outcomes treated identically: never a punitive zero, never a clawback; 3 scoring attempts, 3 appeal attempts, 3 milestone submissions, 3 milestone-appeal attempts; timely milestone submission and pending verdicts are un-reclaimable and judgeable/settleable after deadlines | Inconclusive evidence is never reclaimable; it settles only via settle_inconclusive at/after the hard deadline by the pre-committed ratio. Reclaim is NONE-only, anyone-callable, sponsor-credited. |
 | Sponsor rug after applications | Cancel only with zero proposals; rubric/parameters immutable (sha256 recorded); finalize and scoring are permissionless, so a passive sponsor cannot stall allocation | Sponsor can set a rigged rubric/cap/threshold up front. It is visible before anyone applies; applicants opt in with eyes open. |
 | Validator disagreement / UNDETERMINED stall | Disagreement aborts the tx at consensus level: no money moves, no attempt budget is consumed, recorded status (`score_status`/`milestone_state`, via `get_proposal_status`) is unchanged, anyone may retry. No contract state can record "undetermined" inside the aborted tx itself; unchanged status + counters is its signature. | Real LLM variance may make the ±10 total tolerance fail often on subjective rubrics, and strict schema may add undetermined txs. v2 live: 4/4 scoring txs agreed within ±10, 0 undetermined — a small sample, not a distribution; unmeasured at the 64-proposal cap. Funds stay safe; liveness is the risk. |
 | Content swap between submit and score / judging | **Pinned quote**: proposal, score-appeal counter-evidence and milestone evidence each commit a sentence (sha256 recorded, plus whole-proposal sha256) that must be present in the visible excerpt, checked deterministically **before** any LLM call; missing quote = `PIN_MISMATCH`, never scored/judged on trust. Summary and milestone promise are fixed on-chain; contradictions count against feasibility. | A pin binds one committed sentence, not the whole page: a swapped page keeping the sentence, or a generic sentence many pages contain, still passes; the quote must sit inside the 4000-char visible excerpt (script/style-only or buried quotes mismatch). Redirects are followed invisibly by the runtime; the submitter bears redirect risk. Choose distinctive quotes. |
@@ -96,7 +96,7 @@ states what the contract defends, how, and — explicitly — what it does not.
 
 ## Verification
 
-- 70 local tests (`tests/test_grantweave.py`, stubbed `genlayer` with
+- 77 local tests (`tests/test_grantweave.py`, stubbed `genlayer` with
   scripted `exec_prompt`): allocation water-filling + caps + dust,
   300-round randomized conservation property test, duplicate
   URL/summary/applicant and near-duplicate (Jaccard) rejection,

@@ -1,6 +1,6 @@
 # GRANTWEAVE — submission package
 
-Status: v3 (`grantweave-v3`) live on GenLayer Studionet (chain 61999,
+Status: v3 (`grantweave-v3.1`) live on GenLayer Studionet (chain 61999,
 testnet GEN only), contract `0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`.
 Not yet submitted to Portal — awaiting independent re-grade vs 9.7 gate.
 Self-assessed **9.3/10** (deductions below); does not claim 9.7.

@@ -27,8 +27,9 @@
     },
     {
       "label": "score_prop-alpha",
-      "tx": null,
-      "exec": "SCORED_85_HASH_LOST_RPC_504"
+      "tx": "0x232f31add4daf9605debd782238b95732592711862a6fcea0436fd955b9ef679",
+      "exec": "FINISHED_WITH_RETURN",
+      "note": "hash recovered via sim_getTransactionsForAddress + eth_getTransactionByHash, slot 5"
     },
     {
       "label": "score_prop-beta",

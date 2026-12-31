@@ -1,6 +1,6 @@
 # GRANTWEAVE — rubric-scored grant rounds with milestone tranches
 
-Status: **v2 (`grantweave-v3`) is live on GenLayer Studionet** (chain
+Status: **v2 (`grantweave-v3.1`) is live on GenLayer Studionet** (chain
 61999, testnet GEN only, no real money) at `0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`.
 Full lifecycle recorded in `artifacts/evidence-v2.json`: 15 txs (14
 `FINISHED_WITH_RETURN` + 1 duplicate finalize rejected
@@ -122,10 +122,12 @@ Timeline per round (all windows sponsor-chosen within protocol bounds):
    verdict, completion within ±1500 bp. A timely submission can be
    judged after the deadline and can never be reclaimed out from under
    the applicant; a pending verdict can never be reclaimed either.
-7. **Reclaim**: sponsor reclaims tranche 2 only if (a) no evidence was
-   submitted by the milestone deadline, or (b) evidence stayed
-   inconclusive after the submission budget **and** a 7-day grace past
-   the deadline (liveness; disclosed below).
+7. **Terminal paths (exclusive, v3.1)**: `reclaim_expired` ONLY for
+   state NONE at/after the milestone deadline, anyone may call, money
+   always to sponsor. Inconclusive states ONLY via
+   `settle_inconclusive` at/after hard deadline by committed ratio.
+   Judge/appeal strictly before hard deadline; pending verdict
+   settles as judged at/after it.
 8. **Withdraw**: pull-payment credits, zeroed before transfer, restored
    exactly if the transfer reverts. No owner/admin/sweep anywhere.
 
@@ -144,9 +146,9 @@ the original standing); milestone judging releases nothing and claws
 nothing back, and the applicant may resubmit different evidence;
 milestone appeal keeps the pending verdict (retryable within 3
 attempts, then consumed with the verdict standing and settleable).
-The single disclosed exception is reclaim case (b) above — after 3
-inconclusive submissions, the full milestone window, and 7 extra days,
-locked funds return to the sponsor rather than locking forever. Note
+Inconclusive evidence is never reclaimable: after the hard
+settlement deadline it splits by the pre-committed ratio, so funds
+neither lock forever nor default 100% to the sponsor. Note
 the PAGEBOND probe finding applies: the runtime follows redirects
 invisibly, so evidence binds to content served for the URL after
 redirects; the submitter bears redirect risk. The pinned quote must
@@ -170,7 +172,7 @@ property-tested over 300 randomized rounds.
 | Appeal abuse (spam, rival sabotage, sponsor meddling) | Own proposal/verdict only, once each, window-bound, rescore/rejudgement can lower your outcome; milestone appeal needs new pinned evidence | Applicant can improve their page during the appeal window — the pinned quote must still be present, so the committed sentence cannot be swapped out, but the rest of the page can change (arguably legitimate evidence improvement). Sponsor has no appeal against a DELIVERED milestone verdict; their protection is the judging itself. |
 | Pool drain by one whale proposal | cap_bp ≤ 5000 protocol-wide; requested-amount cap | Sponsor choosing 50% cap + low threshold is sponsor's own policy. |
 | Rounding dust theft / leak | Floors + dust to sponsor; conservation asserted per write; property test | — |
-| Fetch-failure / pin-mismatch griefing (site down or quote dropped at judging) | FETCH_ERROR and PIN_MISMATCH never claw back and never zero-score; 3 attempts/submissions each; grace period; timely submission and pending verdict un-reclaimable | After budget+grace, sponsor reclaims — an applicant whose host is down (or whose quote stays missing) for the whole window+grace loses tranche 2. Disclosed trade-off for liveness. |
+| Fetch-failure / pin-mismatch griefing (site down or quote dropped at judging) | FETCH_ERROR and PIN_MISMATCH never claw back and never zero-score; 3 attempts/submissions each; timely submission and pending verdict un-reclaimable | Inconclusive evidence settles only by pre-committed ratio at/after hard deadline; never 100% sponsor reclaim. |
 | Sponsor rug after applications | Cancel only with zero proposals; rubric/params immutable; finalize is permissionless | Sponsor can set a rigged rubric/cap/threshold upfront — visible before anyone applies; applicants opt in with eyes open. |
 | Re-entrant / double withdraw | Zero-before-transfer, revert restores credit (both tested) | — |
 | Validator disagreement / UNDETERMINED | No money moves, no attempt consumed, recorded status unchanged; retry by anyone | Real-network LLM variance may make ±10 total tolerance fail often → repeated undetermined txs. v2 live: 4/4 scoring txs (2 scores + 2 appeal rescores) agreed within ±10, 0 undetermined — a small sample, not a distribution; behaviour at 64 proposals unmeasured. Widening tolerance would be a v3 change, not a parameter. |
@@ -239,7 +241,7 @@ fairness, double-payout paths — covered by tests and live evidence.
       (JSON in `TreeMap[str,str]`, pull credits, conservation counters)
       and ClaimCheck nondet pattern (`run_nondet_unsafe`, leader +
       validator re-derivation, UNTRUSTED wrapping).
-- [x] 70 local tests green (below).
+- [x] 77 local tests green (below).
 - [x] v2 Studionet deploy + probe: 4/4 scoring txs agreed within ±10,
       0 undetermined; pins held on real pages (small sample).
 - [x] v2 demo rounds end-to-end on Studionet (create → submit → score →
@@ -257,8 +259,8 @@ fairness, double-payout paths — covered by tests and live evidence.
 
 ```
 cd ~/workspace/genlayer/candidates/grantweave
-~/workspace/genlayer/portal-venv/bin/python -m pytest tests -q   # 70 passed
-python3 tests/test_grantweave.py                                  # Ran 70 tests OK
+~/workspace/genlayer/portal-venv/bin/python -m pytest tests -q   # 77 passed
+python3 tests/test_grantweave.py                                  # Ran 77 tests OK
 ```
 
 (System `python3` has no pytest; the portal venv does. Tests use a local

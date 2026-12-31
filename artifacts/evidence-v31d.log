@@ -1,0 +1,81 @@
+prop-alpha hash 1a3c8db599cfa7fc
+prop-beta hash 49035c21ebf39a9b
+prop-gamma hash 5aa7d3ad0f32d592
+inj1 hash 702056f6f5c665a2
+inj2 hash 3e6385ee59da9b7a
+inj3 hash e32b87982be43dac
+contract 0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a
+read get_protocol_version grantweave-v3.1
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+read get_round 
+Traceback (most recent call last):
+  File "/home/hatch/workspace/genlayer/candidates/grantweave/artifacts/run_evidence_v31.py", line 185, in <module>
+    state["round"] = json.loads(_raw); save()
+                     ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)

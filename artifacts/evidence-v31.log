@@ -1,0 +1,10 @@
+prop-alpha hash 1a3c8db599cfa7fc
+prop-beta hash 49035c21ebf39a9b
+prop-gamma hash 5aa7d3ad0f32d592
+page wait inj1 HTTP Error 404: Not Found
+inj1 hash 702056f6f5c665a2
+inj2 hash 3e6385ee59da9b7a
+inj3 hash e32b87982be43dac
+deploy_v31 0x517c37f86b9ecda52d4d7b8b54c3142289e447c47bf72e0cec3844bdd7b47d2c FINISHED_WITH_RETURN
+contract 0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a
+read get_protocol_version grantweave-v3.1

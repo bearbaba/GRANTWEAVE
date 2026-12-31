@@ -11,7 +11,7 @@ delivered.
 
 - **Network:** GenLayer Studionet (chain 61999), testnet GEN only — no real money.
 - **Contract:** [`0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`](https://explorer-studio.genlayer.com/address/0xBF20497922b90dF5a12817D21DF8b45fB44a58F4)
-- **Protocol:** `grantweave-v3` · source `contracts/GrantWeave.py`
+- **Protocol:** `grantweave-v3.1` · source `contracts/GrantWeave.py`
 - **Web app:** https://bearbaba.github.io/GRANTWEAVE/ (single file,
   sidebar UI; board reads the deployed contract without a wallet,
   MetaMask signs writes). Source `web/index.html`, copied to repo-root
@@ -76,10 +76,15 @@ sponsor; tranche 1 is never clawed).
    requires the same verdict and completion within ±1500 bp. A timely
    submission can be judged after the deadline and can never be reclaimed
    out from under the applicant.
-7. **Reclaim**: the sponsor reclaims tranche 2 only if no evidence arrived
-   by the deadline, or evidence stayed inconclusive after the submission
-   budget **and** a 7-day grace past the deadline (liveness; see
-   SECURITY.md).
+7. **Terminal paths (exclusive, v3.1)**: `reclaim_expired` exists ONLY
+   for state NONE (no timely milestone submission) at/after the
+   milestone deadline, callable by anyone, always crediting the
+   sponsor. FETCH_ERROR / PIN_MISMATCH / EVIDENCE_MISMATCH / stuck
+   SUBMITTED can ONLY settle via `settle_inconclusive` at/after the
+   hard settlement deadline, splitting by the pre-committed
+   `inconclusive_applicant_bp` ratio — never 100% to the sponsor.
+   Judging/appeal are open strictly before the hard deadline; at/after
+   it no new judging starts and a pending verdict settles as judged.
 8. **Withdraw**: pull-payment credits, zeroed before transfer, restored
    exactly if the transfer reverts. No owner, no admin, no sweep — the
    deployer has no special powers.
@@ -92,8 +97,8 @@ on the reason). Scoring records no score — never a punitive zero — and
 consumes one of 3 attempts. An appeal fetch error keeps the original score
 (retryable within 3 attempts, then the appeal is consumed with the original
 standing). Milestone judging on a fetch error releases nothing and claws
-nothing back; the applicant may resubmit a different evidence URL. The one
-disclosed exception is reclaim case 7(b) above.
+nothing back; the applicant may resubmit a different evidence URL.
+Inconclusive evidence is never reclaimable (see terminal paths above).
 
 ## On-chain evidence (Studionet, v2)
 
@@ -123,9 +128,9 @@ SUBMISSION.md / SPEC.md). Not 9.7.
 ## Repository layout
 
 ```
-contracts/GrantWeave.py   Intelligent Contract (grantweave-v3)
+contracts/GrantWeave.py   Intelligent Contract (grantweave-v3.1)
 web/index.html            Single-file app: sidebar, live board, signing forms
-tests/test_grantweave.py  70 tests (allocation property test over 300
+tests/test_grantweave.py  77 tests (allocation property test over 300
                           randomized rounds, conservation, appeal bounds,
                           fetch-error fairness, clawback, withdraw)
 tests/stub_genlayer.py    Local genlayer stub with scripted exec_prompt
@@ -138,9 +143,9 @@ SUBMISSION.md             Portal description + evidence list
 
 ```bash
 cd grantweave
-python3 tests/test_grantweave.py        # Ran 70 tests — OK
+python3 tests/test_grantweave.py        # Ran 77 tests — OK
 # or, with pytest available:
-python -m pytest tests -q               # 70 passed
+python -m pytest tests -q               # 77 passed
 ```
 
 Tests run against a local stub: consensus, fees and real LLM behaviour are
@@ -170,7 +175,7 @@ out of scope locally and are evidenced by the Studionet transactions above.
 
 ## V3 changes + live evidence (Studionet)
 
-V3 (`grantweave-v3`, contract `0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`)
+V3 (`grantweave-v3.1`, contract `0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`)
 closes the three P0s from independent review:
 - **Full evidence hash binding:** applicants commit SHA-256 of the entire
   normalized visible excerpt fed to the LLM (proposal, score appeal,

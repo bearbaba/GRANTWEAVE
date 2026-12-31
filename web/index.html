@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GRANTWEAVE — rubric-scored grant rounds on GenLayer</title>
-<meta name="description" content="grantweave-v3: a sponsor funds a pool and publishes an immutable rubric. Applicants pin a verbatim quote from their proposal page; validator LLMs score in consensus and the contract — never the LLM — computes totals and splits the pool by capped water-filling.">
+<meta name="description" content="grantweave-v3.1: a sponsor funds a pool and publishes an immutable rubric. Applicants pin a verbatim quote from their proposal page; validator LLMs score in consensus and the contract — never the LLM — computes totals and splits the pool by capped water-filling.">
 <style>
 :root{--ink:#14201f;--teal:#0b5e57;--teal2:#0e7c72;--amber:#e8a13a;--coral:#d95d39;--paper:#f7f4ec;--card:#fffdf7;--mut:#5d6b68;--line:#14201f;--soft:#e3ded0}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink)}
@@ -75,8 +75,8 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
   </nav>
   <div class="sidebox">
     <div>Network: <b>GenLayer Studionet · chain 61999</b></div>
-    <div>Contract: <span class="mono" id="contractLabel">0xBF20497922b90dF5a12817D21DF8b45fB44a58F4</span></div>
-    <div>Protocol: <b>grantweave-v3</b> · testnet GEN only</div>
+    <div>Contract: <span class="mono" id="contractLabel">0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a</span></div>
+    <div>Protocol: <b>grantweave-v3.1</b> · testnet GEN only</div>
     <div>Wallet: <span id="accountLabel">not connected</span></div>
     <div style="margin-top:10px"><button id="connectBtn" class="amber">Connect MetaMask</button></div>
   </div>
@@ -84,7 +84,7 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
 </aside>
 
 <main>
-  <span class="pill warn" id="deployPill">grantweave-v3 · Studionet deploy pending</span>
+  <span class="pill warn" id="deployPill">grantweave-v3.1 · Studionet deploy pending</span>
   <span class="pill">Testnet only — no real money</span>
   <h1>Grant rounds where<br>the rubric is <em>published first</em>.</h1>
   <p class="lede">A sponsor funds a pool (0.01–100 GEN) and locks a rubric that cannot change. Applicants submit one proposal each, pinning one verbatim sentence from their proposal page. After the deadline, GenLayer validators fetch each page, check the pinned quote deterministically, then score impact, feasibility, originality and budget realism (30/30/20/20) in consensus. The contract then splits the pool proportionally to score, capped per applicant, with capped surplus redistributed — and holds tranche 2 until the milestone evidence is judged, with an appeal window before any partial clawback settles.</p>
@@ -100,10 +100,10 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
 
   <section id="board" class="card">
     <h2>Live board</h2>
-    <p>Reads <span class="mono">get_stats</span>, <span class="mono">get_round</span>, <span class="mono">list_proposals</span> and <span class="mono">get_proposal_status</span> from the Studionet contract — no wallet needed, nothing here is mock state. The contract has no round-list view, so the board auto-loads <span class="mono">v3-demo</span> and <span class="mono">v3-demo</span> plus any round ID you look up (kept in this browser only). The board reads the live v2 contract <span class="mono">0xBF20497922b90dF5a12817D21DF8b45fB44a58F4</span>.</p>
+    <p>Reads <span class="mono">get_stats</span>, <span class="mono">get_round</span>, <span class="mono">list_proposals</span> and <span class="mono">get_proposal_status</span> from the Studionet contract — no wallet needed, nothing here is mock state. The contract has no round-list view, so the board auto-loads <span class="mono">v31-demo</span> and <span class="mono">v31-demo</span> plus any round ID you look up (kept in this browser only). The board reads the live v3.1 contract <span class="mono">0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a</span>.</p>
     <div class="stats" id="stats"><div class="stat"><small>Loading</small><strong>…</strong></div></div>
     <form id="lookupForm"><div class="row2">
-      <div><label>Look up a round ID</label><input id="lookupId" placeholder="v3-demo"></div>
+      <div><label>Look up a round ID</label><input id="lookupId" placeholder="v31-demo"></div>
       <div><label>&nbsp;</label><button type="submit" style="width:100%">Load round</button></div>
     </div></form>
     <div id="rounds"><p>Loading live board…</p></div>
@@ -155,7 +155,7 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
       <h2>Submit a proposal <span class="pill">applicant</span></h2>
       <p>One proposal per address per round; the sponsor cannot apply to their own round, and allowlisted rounds reject non-listed applicants. A canonical URL and a normalized summary may each be used only once per round, and near-duplicates (≥75% title+summary token overlap) are rejected at submission.</p>
       <form id="applyForm">
-        <label>Round ID</label><input id="apRound" required placeholder="v3-demo">
+        <label>Round ID</label><input id="apRound" required placeholder="v31-demo">
         <label>Proposal ID</label><input id="apId" required placeholder="my-proposal">
         <label>Title</label><input id="apTitle" required placeholder="What you are building">
         <label>Summary (≥40 chars)</label><textarea id="apSummary" required rows="3" placeholder="What it is, who it helps, and what already exists."></textarea>
@@ -181,7 +181,7 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
       <h2>Score · appeal · finalize</h2>
       <p>Scoring and finalizing are permissionless — anyone may trigger them inside their windows. Appeal is the applicant's alone, once, with pinned counter-evidence; the rescore replaces the original even if it is lower, so frivolous appeals are self-punishing. A fetch error or pin mismatch keeps the original score and is retryable within the attempt budget.</p>
       <form id="actForm">
-        <label>Round ID</label><input id="acRound" required placeholder="v3-demo">
+        <label>Round ID</label><input id="acRound" required placeholder="v31-demo">
         <label>Proposal ID</label><input id="acProposal" placeholder="required for score / appeal">
         <button type="button" data-fn="score_proposal">Sign score_proposal()</button>
         <button type="button" class="alt" data-fn="finalize">Sign finalize()</button>
@@ -200,7 +200,7 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
       <h2>Milestone tranche</h2>
       <p>After finalization, funded applicants submit pinned evidence (max 3 submissions). Anyone triggers judging against the applicant's own promise. DELIVERED settles immediately and releases tranche 2. PARTIAL / NOT_DELIVERED moves no money yet: it enters <span class="mono">PENDING_SETTLEMENT</span> for the sponsor-chosen appeal window, during which the applicant may appeal once with <b>new</b> pinned evidence (different URL or different pinned quote) — the rejudgement replaces the verdict even if worse, then settles. After the window, anyone calls <span class="mono">settle_milestone()</span> to settle the standing verdict exactly once. Tranche 1 is never clawed; a fetch error or pin mismatch releases and claws nothing.</p>
       <form id="mileForm">
-        <label>Round ID</label><input id="miRound" required placeholder="v3-demo">
+        <label>Round ID</label><input id="miRound" required placeholder="v31-demo">
         <label>Proposal ID</label><input id="miProposal" required placeholder="my-proposal">
         <label>Evidence URL (HTTPS)</label><input id="miUrl" placeholder="https://example.com/demo">
         <label>Evidence note</label><textarea id="miNote" rows="2" placeholder="Where on the page the delivered work is visible."></textarea>
@@ -220,23 +220,23 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
         <button type="button" data-fn="appeal_milestone">Sign appeal_milestone()</button>
         <button type="button" class="alt" data-fn="settle_inconclusive">Sign settle_inconclusive() · anyone, after hard deadline</button>
         <button type="button" class="alt" data-fn="settle_milestone">Sign settle_milestone() · anyone, after appeal window</button>
-        <button type="button" class="alt" data-fn="reclaim_expired">Sign reclaim_expired() · sponsor</button>
+        <button type="button" class="alt" data-fn="reclaim_expired">Sign reclaim_expired() · anyone, NONE only, to sponsor</button>
         <h3>Proposal status (read-only, no wallet)</h3>
         <button type="button" class="alt" id="statusBtn">Read get_proposal_status()</button>
         <div id="statusOut" class="hint" style="margin-top:8px"></div>
       </form>
-      <label>Contract address (Studionet, grantweave-v3)</label>
-      <input id="contractInput" class="mono" value="" placeholder="0xBF20497922b90dF5a12817D21DF8b45fB44a58F4">
-      <div class="hint">Defaults to the live v2 contract; override here only to read another deployment.</div>
+      <label>Contract address (Studionet, grantweave-v3.1)</label>
+      <input id="contractInput" class="mono" value="" placeholder="0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a">
+      <div class="hint">Defaults to the live v3.1 contract; override here only to read another deployment.</div>
     </section>
   </div>
 
   <section id="evidence" class="card">
     <h2>On-chain evidence — Studionet</h2>
-    <p>Protocol <span class="mono">grantweave-v3</span>, live on Studionet at <span class="mono">0xBF20497922b90dF5a12817D21DF8b45fB44a58F4</span>. Demo evidence: scores 86→62 and 79→70 after appeals on different counter-evidence, milestone DELIVERED at 100% and RELEASED, duplicate finalize rejected, deposited 0.15 / held 0.0125 / withdrawn 0.1375 GEN testnet, conserved=true. Full transaction list in artifacts/evidence-v2.json in the repo (github.com/bearbaba/GRANTWEAVE).</p>
+    <p>Protocol <span class="mono">grantweave-v3.1</span>, live on Studionet at <span class="mono">0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a</span>. Demo evidence: scores 86→62 and 79→70 after appeals on different counter-evidence, milestone DELIVERED at 100% and RELEASED, duplicate finalize rejected, deposited 0.15 / held 0.0125 / withdrawn 0.1375 GEN testnet, conserved=true. Full transaction list in artifacts/evidence-v2.json in the repo (github.com/bearbaba/GRANTWEAVE).</p>
     <table><thead><tr><th>Step</th><th>Transaction</th><th>Result</th></tr></thead><tbody>
       <tr><td>Deploy GrantWeave v2</td><td class="mono">pending</td><td>Address to be filled in after deploy</td></tr>
-      <tr><td>Demo rounds <span class="mono">v3-demo</span> / <span class="mono">v3-demo</span></td><td class="mono">pending</td><td>Board above reads them live once the address is set</td></tr>
+      <tr><td>Demo rounds <span class="mono">v31-demo</span> / <span class="mono">v31-demo</span></td><td class="mono">pending</td><td>Board above reads them live once the address is set</td></tr>
     </tbody></table>
     <p style="margin-top:14px"><b>How to verify:</b> the board reads <span class="mono">get_stats</span> (protocol, deposited / held / credits / withdrawn, conservation flag), each round's rubric and terms hashes, allowlist, pinned-quote hashes, score/appeal status and milestone state straight from the contract — compare them against the explorer for the same address. Nothing on this page is mock state.</p>
   </section>
@@ -258,28 +258,28 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
     <div class="kv"><span>Withdraw</span><b>pull payment, credit zeroed before transfer</b></div>
     <div class="kv"><span>Admin</span><b>none — no owner, no sweep, deployer has no powers</b></div>
     <h3>Stated plainly</h3>
-    <p><b>A pin is one sentence, not a page freeze:</b> the pinned quote proves that one committed sentence is present in the fetched page's visible excerpt at judging time. It does not prove the rest of the page is unchanged — other content can improve, degrade or be swapped between submission and scoring. The quote must sit inside the 4,000-character visible excerpt bound, and the on-chain summary and milestone promise remain the fixed reference; contradictions count against feasibility.</p>
+    <p><b>Evidence binding:</b> applicants commit SHA-256 of the full normalized visible excerpt fed to the LLM plus a pinned quote; validators verify both deterministically before any LLM call. Swapping the page while keeping the quote is EVIDENCE_MISMATCH. The excerpt bound is 4,000 characters.</p>
     <p><b>Sybil residual:</b> one proposal per address, single-use URL/summary and the near-duplicate check stop copy-paste and lightly-reworded duplicates, but the same person with two addresses and two genuinely different proposals is not detectable on-chain. Caps (sponsor may set 5%), the score threshold and an optional allowlist bound extraction; they do not eliminate it — and trusting an allowlist means trusting the sponsor's eligibility process.</p>
     <p><b>LLM variance:</b> rubric scoring is subjective. Validators must agree within ±10 total and ±20 per criterion (milestone: same verdict, completion within 15 points); disagreement is an undetermined transaction that moves no money and consumes no attempt, so funds stay safe — but frequent disagreement would stall rounds, which is a liveness risk, not a safety one. No variance distribution is claimed here; judge it from live rounds once v2 is deployed.</p>
-    <p><b>Inconclusive milestone evidence:</b> fetch errors and pin mismatches never claw tranche 2 back by themselves. The one disclosed exception is liveness: if evidence stays inconclusive after the submission budget <i>and</i> a 7-day grace past the milestone deadline, the sponsor may reclaim — the applicant had the whole window plus grace to present a fetchable page carrying its pinned quote.</p>
+    <p><b>Inconclusive milestone evidence:</b> fetch errors, pin mismatches and evidence mismatches are never reclaimable. They settle only via settle_inconclusive at/after the hard settlement deadline, splitting by the pre-committed ratio. Reclaim exists only when no milestone evidence was submitted by the deadline (state NONE); anyone may call it and the money always goes to the sponsor. Judging and appeal close at the hard deadline.</p>
   </section>
 
   <section id="console" style="margin-top:24px"><h2>Console</h2>
-    <div id="log">GRANTWEAVE console ready. Protocol grantweave-v3, Studionet chain 61999. Board reads the live contract without a wallet; connect MetaMask only to sign.</div>
+    <div id="log">GRANTWEAVE console ready. Protocol grantweave-v3.1, Studionet chain 61999. Board reads the live contract without a wallet; connect MetaMask only to sign.</div>
   </section>
 
   <footer>GRANTWEAVE is a GenLayer Intelligent Contract prototype running on Studionet testnet. GEN here has no monetary value. Money conservation — deposited = held + credits outstanding + withdrawn — is asserted on every money write in exact integer wei. See README.md, SECURITY.md and SPEC.md in the repository for mechanism, threat model and test coverage.</footer>
 </main></div>
 
 <script>
-/* ===== CONFIG — grantweave-v3 on Studionet =====
+/* ===== CONFIG — grantweave-v3.1 on Studionet =====
    TODO(deploy): replace the zero placeholder below with the deployed
-   grantweave-v3 address. Sidebar, board, forms and evidence all read
+   grantweave-v3.1 address. Sidebar, board, forms and evidence all read
    this one constant; nothing else needs editing. */
-const CONTRACT_ADDRESS = "0xBF20497922b90dF5a12817D21DF8b45fB44a58F4"; // grantweave-v3, Studionet
+const CONTRACT_ADDRESS = "0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a"; // grantweave-v3.1, Studionet
 const CHAIN_ID = 61999;                 // GenLayer Studionet (0xf22f; 4221 is Clarke)
 const EXPLORER = "https://explorer-studio.genlayer.com";
-const DEFAULT_ROUNDS = ["v3-demo", "v3-demo"];
+const DEFAULT_ROUNDS = ["v31-demo", "v31-var-01"];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const short = a => a && a.length > 14 ? a.slice(0,8)+"…"+a.slice(-6) : a;
@@ -291,7 +291,7 @@ function log(m){ const el = $("log"); el.textContent += "\n"+m; el.scrollTop = e
 function contractAddress(){
   const a = $("contractInput").value.trim() || CONTRACT_ADDRESS;
   if(!/^0x[0-9a-fA-F]{40}$/.test(a)) throw new Error("Invalid contract address.");
-  if(/^0x0{40}$/.test(a)) throw new Error("grantweave-v3 address not set yet — fill CONTRACT_ADDRESS after deploy (or paste an address in the milestone card).");
+  if(/^0x0{40}$/.test(a)) throw new Error("grantweave-v3.1 address not set yet — fill CONTRACT_ADDRESS after deploy (or paste an address in the milestone card).");
   return a;
 }
 function requirePin(value, label){
@@ -340,14 +340,14 @@ function guard(el, fn){ el.addEventListener("submit", async e => { e.preventDefa
   try{ await fn(); }catch(err){ log("✕ "+(err.message||err)); }finally{ if(b) b.disabled = false; } }); }
 function knownRounds(){
   let saved = [];
-  try{ saved = JSON.parse(localStorage.getItem("grantweave-v3-rounds") || "[]"); }catch(e){}
+  try{ saved = JSON.parse(localStorage.getItem("grantweave-v3.1-rounds") || "[]"); }catch(e){}
   return [...new Set([...DEFAULT_ROUNDS, ...saved])];
 }
 function rememberRound(id){
   try{
-    const saved = JSON.parse(localStorage.getItem("grantweave-v3-rounds") || "[]");
+    const saved = JSON.parse(localStorage.getItem("grantweave-v3.1-rounds") || "[]");
     if(!saved.includes(id)) saved.push(id);
-    localStorage.setItem("grantweave-v3-rounds", JSON.stringify(saved));
+    localStorage.setItem("grantweave-v3.1-rounds", JSON.stringify(saved));
   }catch(e){}
 }
 function phaseOf(r){
@@ -528,9 +528,9 @@ if(!/^0x0{40}$/.test(CONTRACT_ADDRESS)){
   $("contractLabel").textContent = CONTRACT_ADDRESS;
   $("deployPill").className = "pill ok";
   $("deployPill").textContent = "Live on Studionet · "+short(CONTRACT_ADDRESS);
-  log("Contract "+CONTRACT_ADDRESS+" (grantweave-v3, Studionet chain 61999).");
+  log("Contract "+CONTRACT_ADDRESS+" (grantweave-v3.1, Studionet chain 61999).");
 } else {
-  log("grantweave-v3 address pending deploy — board will read live once CONTRACT_ADDRESS is filled.");
+  log("grantweave-v3.1 address pending deploy — board will read live once CONTRACT_ADDRESS is filled.");
 }
 refreshBoard();
 </script></body></html>
