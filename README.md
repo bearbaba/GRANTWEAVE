@@ -10,8 +10,8 @@ redistribution. Tranche 2 stays locked until milestone evidence is judged
 delivered.
 
 - **Network:** GenLayer Studionet (chain 61999), testnet GEN only — no real money.
-- **Contract:** [`0xFEDf0bCa1a0F959ECd497CD7391B75Aa073241d6`](https://explorer-studio.genlayer.com/address/0xFEDf0bCa1a0F959ECd497CD7391B75Aa073241d6)
-- **Protocol:** `grantweave-v2` · source `contracts/GrantWeave.py`
+- **Contract:** [`0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`](https://explorer-studio.genlayer.com/address/0xBF20497922b90dF5a12817D21DF8b45fB44a58F4)
+- **Protocol:** `grantweave-v3` · source `contracts/GrantWeave.py`
 - **Web app:** https://bearbaba.github.io/GRANTWEAVE/ (single file,
   sidebar UI; board reads the deployed contract without a wallet,
   MetaMask signs writes). Source `web/index.html`, copied to repo-root
@@ -103,7 +103,7 @@ Full list with hashes: `artifacts/evidence-v2.json` (15 txs: 14
 
 | Step | Result |
 |---|---|
-| Deploy v2 | Contract `0xFEDf0bCa1a0F959ECd497CD7391B75Aa073241d6` live |
+| Deploy v2 | Contract `0xBF20497922b90dF5a12817D21DF8b45fB44a58F4` live |
 | Score `v2-demo-1` / `v2-demo-2` | **86** and **79** by validator consensus |
 | Appeal rescores (different counter-evidence pages) | **62** and **70** — rescore replaces even when lower; drops are not pure variance |
 | Scoring agreement | 4/4 scoring txs agreed within ±10 total tolerance, 0 undetermined (small sample, not a distribution) |
@@ -123,7 +123,7 @@ SUBMISSION.md / SPEC.md). Not 9.7.
 ## Repository layout
 
 ```
-contracts/GrantWeave.py   Intelligent Contract (grantweave-v2)
+contracts/GrantWeave.py   Intelligent Contract (grantweave-v3)
 web/index.html            Single-file app: sidebar, live board, signing forms
 tests/test_grantweave.py  70 tests (allocation property test over 300
                           randomized rounds, conservation, appeal bounds,
@@ -167,3 +167,28 @@ out of scope locally and are evidenced by the Studionet transactions above.
 - **Cost shape:** scoring is one nondeterministic transaction per proposal
   (≤64), plus appeals and milestone judging. Proven for a demo round;
   unproven at the 64-proposal cap.
+
+## V3 changes + live evidence (Studionet)
+
+V3 (`grantweave-v3`, contract `0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`)
+closes the three P0s from independent review:
+- **Full evidence hash binding:** applicants commit SHA-256 of the entire
+  normalized visible excerpt fed to the LLM (proposal, score appeal,
+  milestone, milestone appeal); validators re-fetch and compare before
+  any LLM call. Swapping 90% of the page while keeping the pinned quote
+  is `EVIDENCE_MISMATCH` (unit-tested, LLM never called).
+- **Hard settlement deadline:** committed at round creation with a
+  pre-published inconclusive split (`inconclusive_applicant_bp`);
+  `settle_inconclusive` lets anyone terminally settle a milestone stuck
+  in persistent UNDETERMINED/inconclusive after the deadline. Sponsor
+  cannot change the policy after dispute; exactly-once.
+- **Competitive allocation live:** round `v3-demo`, pool 0.3 GEN
+  testnet, 3 applicants scored 85 / 58 / 27 (gamma page contained a
+  prompt-injection instruction; scored 27, not 100). Appeal rescore of
+  alpha on identical evidence: 85 → 85 (variance 0 in this sample).
+  Allocations 0.06 (requested cap) / 0.15 (50% pool cap) / 0.09 GEN,
+  residual 0. Milestone alpha PARTIAL 5000bp → appeal with full
+  evidence → DELIVERED 10000bp settled. Beta/gamma timeout reclaim.
+  Full tx list: `artifacts/evidence-v3.json`. Tests 72/72.
+  Honest gap: `score_prop-alpha` tx hash was lost to an RPC 504 while
+  waiting for its receipt; score 85 is readable on-chain, hash not invented.

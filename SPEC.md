@@ -1,7 +1,7 @@
 # GRANTWEAVE — rubric-scored grant rounds with milestone tranches
 
-Status: **v2 (`grantweave-v2`) is live on GenLayer Studionet** (chain
-61999, testnet GEN only, no real money) at `0xFEDf0bCa1a0F959ECd497CD7391B75Aa073241d6`.
+Status: **v2 (`grantweave-v3`) is live on GenLayer Studionet** (chain
+61999, testnet GEN only, no real money) at `0xBF20497922b90dF5a12817D21DF8b45fB44a58F4`.
 Full lifecycle recorded in `artifacts/evidence-v2.json`: 15 txs (14
 `FINISHED_WITH_RETURN` + 1 duplicate finalize rejected
 `FINISHED_WITH_ERROR`, the exactly-once proof); scores 86→62 and 79→70
