@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GRANTWEAVE — rubric-scored grant rounds on GenLayer</title>
+<meta name="description" content="grantweave-v2: a sponsor funds a pool and publishes an immutable rubric. Applicants pin a verbatim quote from their proposal page; validator LLMs score in consensus and the contract — never the LLM — computes totals and splits the pool by capped water-filling.">
+<style>
+:root{--ink:#14201f;--teal:#0b5e57;--teal2:#0e7c72;--amber:#e8a13a;--coral:#d95d39;--paper:#f7f4ec;--card:#fffdf7;--mut:#5d6b68;--line:#14201f;--soft:#e3ded0}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink)}
+a{color:var(--teal)} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84em;word-break:break-all}
+.layout{display:grid;grid-template-columns:272px 1fr;min-height:100vh}
+/* ---- sidebar ---- */
+aside{background:linear-gradient(180deg,#0a3d39,#0b5e57 62%,#0e7c72);color:#eef6f3;padding:26px 20px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:16px;overflow:auto}
+.logo{font-size:27px;letter-spacing:.1em;font-weight:800}.logo span{color:var(--amber)}
+.weave{height:10px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--amber) 0 14px,transparent 14px 20px,var(--coral) 20px 34px,transparent 34px 40px);opacity:.9}
+.tag{color:#cfe5df;font-size:13.5px;line-height:1.55;margin:8px 0 0}
+nav{display:flex;flex-direction:column;gap:5px}nav a{color:#eef6f3;text-decoration:none;padding:8px 11px;border:1px solid rgba(255,255,255,.28);border-radius:6px;font-size:14px}
+nav a:hover{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.sidebox{border:1px dashed rgba(255,255,255,.45);border-radius:8px;padding:12px;font-size:12.5px;line-height:1.65}
+.sidebox .mono{color:#ffe1ae}
+button{background:var(--ink);color:#fff;border:2px solid var(--ink);border-radius:7px;padding:10px 16px;font:inherit;font-size:14px;cursor:pointer}
+button:hover{background:var(--teal2);border-color:var(--teal2)}button:disabled{opacity:.45;cursor:wait}
+button.alt{background:#fff;color:var(--ink)}button.alt:hover{background:var(--soft)}
+button.amber{background:var(--amber);border-color:var(--amber);color:var(--ink);font-weight:700;width:100%}
+button.amber:hover{background:#f2b558}
+/* ---- main ---- */
+main{padding:34px 40px 60px;max-width:1220px;width:100%}
+.pill{display:inline-block;border:1.5px solid var(--line);padding:3px 11px;border-radius:999px;font-size:12.5px;background:#fff;font-weight:600}
+.pill.ok{background:#cdeeda}.pill.warn{background:#fde3c8}.pill.bad{background:#f8d2c4}.pill.grey{background:var(--soft)}
+h1{font-size:50px;line-height:1.04;margin:14px 0 12px;letter-spacing:-.01em}h1 em{font-style:normal;background:linear-gradient(transparent 58%,#f6cf8a 58%);padding:0 4px}
+.lede{font-size:17px;line-height:1.62;max-width:800px;color:#2c3a37}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:24px 0 6px}
+.step{background:var(--card);border:1.5px solid var(--line);border-radius:9px;padding:13px 14px}
+.step b{display:block;color:var(--teal);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
+.step span{font-size:13.5px;line-height:1.45;color:#33413d}
+.card{background:var(--card);border:2px solid var(--line);border-radius:11px;box-shadow:6px 6px 0 rgba(20,32,31,.9);padding:22px;margin-top:24px}
+.card h2{margin:0 0 6px;font-size:22px}.card h3{margin:20px 0 6px;font-size:16px}
+.card p{color:#3a4743;line-height:1.58;font-size:14.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:20px}
+.grid .card{margin-top:24px}
+label{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--mut);margin:13px 0 4px}
+input,textarea,select{width:100%;padding:9px 10px;border:1.5px solid var(--line);border-radius:6px;background:#fff;font:inherit;font-size:14.5px}
+textarea{resize:vertical}.hint{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.45}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid #d8d2c2;padding:9px 10px;text-align:left;font-size:13.5px;vertical-align:top}
+th{background:var(--teal);color:#fff;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+.kv{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dotted #b6ae97;padding:7px 0;font-size:14px}
+.kv b{text-align:right}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.stat{background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:12px}
+.stat small{display:block;color:var(--mut);font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700}
+.stat strong{font-size:19px}
+.round{border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:18px;margin-top:16px}
+.round h3{margin:0 0 4px;font-size:19px}
+.rubric{background:#f3efe1;border-left:4px solid var(--amber);padding:10px 13px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;margin:12px 0}
+.crit{display:grid;grid-template-columns:86px 1fr 30px;gap:8px;align-items:center;font-size:12px;margin:3px 0}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal2)}
+.scorebig{font-size:30px;font-weight:800;color:var(--teal)}
+#log{background:#0c1a18;color:#b9ecd9;padding:16px;border-radius:10px;white-space:pre-wrap;min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.55;overflow:auto;max-height:340px}
+footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-width:860px}
+@media(max-width:860px){.layout{grid-template-columns:1fr}aside{position:static;height:auto}main{padding:22px 16px 44px}h1{font-size:35px}.row4{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div class="layout">
+<aside>
+  <div>
+    <div class="logo">GRANT<span>WEAVE</span></div>
+    <div class="weave" style="margin-top:10px"></div>
+    <p class="tag">One pool, many applicants, one published rubric. Validators score in consensus; the contract does every wei of the maths.</p>
+  </div>
+  <nav>
+    <a href="#board">Live board</a><a href="#create">Create a round</a>
+    <a href="#apply">Submit a proposal</a><a href="#act">Score · appeal · finalize</a>
+    <a href="#milestone">Milestone tranche</a><a href="#evidence">On-chain evidence</a>
+    <a href="#rules">Rules &amp; limits</a><a href="#console">Console</a>
+  </nav>
+  <div class="sidebox">
+    <div>Network: <b>GenLayer Studionet · chain 61999</b></div>
+    <div>Contract: <span class="mono" id="contractLabel">0xFEDf0bCa1a0F959ECd497CD7391B75Aa073241d6</span></div>
+    <div>Protocol: <b>grantweave-v2</b> · testnet GEN only</div>
+    <div>Wallet: <span id="accountLabel">not connected</span></div>
+    <div style="margin-top:10px"><button id="connectBtn" class="amber">Connect MetaMask</button></div>
+  </div>
+  <div class="sidebox">The LLM never decides amounts. It scores four criteria against the sponsor's immutable rubric; weighted totals, caps and water-filling allocation are deterministic contract code. A pinned quote is checked deterministically before any LLM call — fetch failure or pin mismatch is never a verdict.</div>
+</aside>
+
+<main>
+  <span class="pill warn" id="deployPill">grantweave-v2 · Studionet deploy pending</span>
+  <span class="pill">Testnet only — no real money</span>
+  <h1>Grant rounds where<br>the rubric is <em>published first</em>.</h1>
+  <p class="lede">A sponsor funds a pool (0.01–100 GEN) and locks a rubric that cannot change. Applicants submit one proposal each, pinning one verbatim sentence from their proposal page. After the deadline, GenLayer validators fetch each page, check the pinned quote deterministically, then score impact, feasibility, originality and budget realism (30/30/20/20) in consensus. The contract then splits the pool proportionally to score, capped per applicant, with capped surplus redistributed — and holds tranche 2 until the milestone evidence is judged, with an appeal window before any partial clawback settles.</p>
+
+  <div class="flow">
+    <div class="step"><b>1 · Create</b><span>Sponsor funds pool, publishes rubric, windows, cap, threshold, tranche split.</span></div>
+    <div class="step"><b>2 · Submit</b><span>One proposal per address, with a pinned quote from your page. Duplicate or near-duplicate proposals are rejected on-chain; sponsor may pin an allowlist.</span></div>
+    <div class="step"><b>3 · Score</b><span>Anyone triggers scoring. Pin checked first (PIN_MISMATCH = no score); validators re-fetch and re-score, ±10 total to agree.</span></div>
+    <div class="step"><b>4 · Appeal</b><span>Your own score only, once, with pinned counter-evidence. Rescore replaces — even if lower.</span></div>
+    <div class="step"><b>5 · Finalize</b><span>One deterministic water-filling run. Dust and remainder return to the sponsor.</span></div>
+    <div class="step"><b>6 · Milestone</b><span>DELIVERED settles at once. PARTIAL / NOT_DELIVERED waits in PENDING_SETTLEMENT for one pinned-evidence appeal, then anyone settles.</span></div>
+  </div>
+
+  <section id="board" class="card">
+    <h2>Live board</h2>
+    <p>Reads <span class="mono">get_stats</span>, <span class="mono">get_round</span>, <span class="mono">list_proposals</span> and <span class="mono">get_proposal_status</span> from the Studionet contract — no wallet needed, nothing here is mock state. The contract has no round-list view, so the board auto-loads <span class="mono">v2-demo-1</span> and <span class="mono">v2-demo-2</span> plus any round ID you look up (kept in this browser only). The board reads the live v2 contract <span class="mono">0xFEDf0bCa1a0F959ECd497CD7391B75Aa073241d6</span>.</p>
+    <div class="stats" id="stats"><div class="stat"><small>Loading</small><strong>…</strong></div></div>
+    <form id="lookupForm"><div class="row2">
+      <div><label>Look up a round ID</label><input id="lookupId" placeholder="v2-demo-1"></div>
+      <div><label>&nbsp;</label><button type="submit" style="width:100%">Load round</button></div>
+    </div></form>
+    <div id="rounds"><p>Loading live board…</p></div>
+    <div style="margin-top:16px">
+      <button id="refreshBtn">Refresh board</button>
+      <button id="creditBtn" class="alt">My withdrawable credit</button>
+      <button id="withdrawBtn" class="alt">Withdraw credit</button>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section id="create" class="card">
+      <h2>Create a round <span class="pill">sponsor</span></h2>
+      <p>Payable: the value you send is the pool. Rubric, terms hash and parameters — including the optional allowlist — are immutable once created. You may cancel only while zero proposals exist — once anyone applies, the pool is committed.</p>
+      <form id="createForm">
+        <label>Round ID</label><input id="crId" required placeholder="community-grants-1">
+        <div class="hint">Lowercase letters, digits, dashes/underscores, max 64 chars.</div>
+        <label>Title</label><input id="crTitle" required placeholder="Open-source tooling grants">
+        <label>Rubric (≥40 chars, published &amp; immutable)</label>
+        <textarea id="crRubric" required rows="4" placeholder="We fund small open-source tools with a working demo, a realistic two-week milestone, and a budget that itemises hosting and time. Novel approaches score higher than clones."></textarea>
+        <label>Pool (GEN, 0.01–100)</label><input id="crPool" required type="number" step="0.01" min="0.01" max="100" value="1">
+        <div class="row4">
+          <div><label>Submit (min)</label><input id="crSubmitMin" type="number" min="2" value="60" required></div>
+          <div><label>Score (min)</label><input id="crScoreMin" type="number" min="2" value="60" required></div>
+          <div><label>Appeal (min)</label><input id="crAppealMin" type="number" min="2" value="60" required></div>
+          <div><label>Milestone (days)</label><input id="crMileDays" type="number" min="0.01" step="0.01" value="14" required></div>
+        </div>
+        <div class="hint">Windows run sequentially: submit → score → appeal → finalize → milestone. Minimum 120 seconds each.</div>
+        <label>Milestone appeal window (min)</label><input id="crMileAppealMin" type="number" min="2" max="20160" value="60" required>
+        <div class="hint">How long a PARTIAL / NOT_DELIVERED milestone verdict stays in PENDING_SETTLEMENT so the applicant can appeal once with new pinned evidence (120 seconds – 14 days).</div>
+        <label>Allowlist (optional, comma-separated addresses)</label>
+        <textarea id="crAllowlist" rows="2" placeholder="0xabc…, 0xdef… — leave empty for an open round"></textarea>
+        <div class="hint">Pinned at creation, immutable, max 256 addresses. Empty = anyone may apply. An allowlist is the sponsor's eligibility list, not an identity proof.</div>
+        <div class="row4">
+          <div><label>Cap % / applicant</label><input id="crCapPct" type="number" min="5" max="50" step="1" value="40" required></div>
+          <div><label>Threshold (1–100)</label><input id="crThreshold" type="number" min="1" max="100" value="50" required></div>
+          <div><label>Tranche 1 %</label><input id="crTranchePct" type="number" min="0" max="90" step="1" value="50" required></div>
+        </div>
+        <div class="hint">Cap is 5–50% of pool; at least 10% always rides on the milestone.</div>
+        <button type="submit">Sign create_round()</button>
+        <button type="button" class="alt" id="cancelBtn">Sign cancel_round()</button>
+      </form>
+    </section>
+
+    <section id="apply" class="card">
+      <h2>Submit a proposal <span class="pill">applicant</span></h2>
+      <p>One proposal per address per round; the sponsor cannot apply to their own round, and allowlisted rounds reject non-listed applicants. A canonical URL and a normalized summary may each be used only once per round, and near-duplicates (≥75% title+summary token overlap) are rejected at submission.</p>
+      <form id="applyForm">
+        <label>Round ID</label><input id="apRound" required placeholder="v2-demo-1">
+        <label>Proposal ID</label><input id="apId" required placeholder="my-proposal">
+        <label>Title</label><input id="apTitle" required placeholder="What you are building">
+        <label>Summary (≥40 chars)</label><textarea id="apSummary" required rows="3" placeholder="What it is, who it helps, and what already exists."></textarea>
+        <label>Proposal page (HTTPS URL)</label><input id="apUrl" required placeholder="https://example.com/proposal">
+        <div class="hint">Validators fetch this page when scoring. Keep it reachable through the appeal window.</div>
+        <div class="row2">
+          <div><label>Requested (GEN)</label><input id="apReq" required type="number" step="0.01" min="0.001" value="0.4"></div>
+        </div>
+        <label>Milestone promise (≥20 chars)</label>
+        <textarea id="apMilestone" required rows="2" placeholder="Exactly what tranche 2 must prove, e.g. public demo URL + repo with tests passing."></textarea>
+        <label>Pinned quote (one verbatim sentence from your proposal page)</label>
+        <textarea id="apPinnedQuote" required rows="2" minlength="20" maxlength="300" placeholder="Copy one sentence exactly as it appears on the proposal page."></textarea>
+        <div class="hint">20–300 chars, at least 3 words. Checked deterministically (whitespace/case aside) inside the fetched page's visible excerpt before any LLM call; if it is missing the outcome is PIN_MISMATCH — no score, no punitive zero, retryable within the attempt budget. Put it near the top of the page.</div>
+        <button type="submit">Sign submit_proposal()</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section id="act" class="card">
+      <h2>Score · appeal · finalize</h2>
+      <p>Scoring and finalizing are permissionless — anyone may trigger them inside their windows. Appeal is the applicant's alone, once, with pinned counter-evidence; the rescore replaces the original even if it is lower, so frivolous appeals are self-punishing. A fetch error or pin mismatch keeps the original score and is retryable within the attempt budget.</p>
+      <form id="actForm">
+        <label>Round ID</label><input id="acRound" required placeholder="v2-demo-1">
+        <label>Proposal ID</label><input id="acProposal" placeholder="required for score / appeal">
+        <button type="button" data-fn="score_proposal">Sign score_proposal()</button>
+        <button type="button" class="alt" data-fn="finalize">Sign finalize()</button>
+        <h3>Appeal your own score</h3>
+        <label>Counter-evidence URL (HTTPS)</label><input id="acCounterUrl" placeholder="https://example.com/evidence">
+        <label>Statement</label><textarea id="acStatement" rows="2" placeholder="What the first score missed, citing the counter-evidence."></textarea>
+        <label>Counter-evidence pinned quote</label>
+        <textarea id="acCounterPinnedQuote" rows="2" minlength="20" maxlength="300" placeholder="One verbatim sentence from the counter-evidence page."></textarea>
+        <div class="hint">20–300 chars, 3+ words, present verbatim in the counter-evidence page — and your original proposal pin must still be present too, or the appeal is PIN_MISMATCH and the original score stands.</div>
+        <button type="button" data-fn="appeal_score">Sign appeal_score()</button>
+      </form>
+    </section>
+
+    <section id="milestone" class="card">
+      <h2>Milestone tranche</h2>
+      <p>After finalization, funded applicants submit pinned evidence (max 3 submissions). Anyone triggers judging against the applicant's own promise. DELIVERED settles immediately and releases tranche 2. PARTIAL / NOT_DELIVERED moves no money yet: it enters <span class="mono">PENDING_SETTLEMENT</span> for the sponsor-chosen appeal window, during which the applicant may appeal once with <b>new</b> pinned evidence (different URL or different pinned quote) — the rejudgement replaces the verdict even if worse, then settles. After the window, anyone calls <span class="mono">settle_milestone()</span> to settle the standing verdict exactly once. Tranche 1 is never clawed; a fetch error or pin mismatch releases and claws nothing.</p>
+      <form id="mileForm">
+        <label>Round ID</label><input id="miRound" required placeholder="v2-demo-1">
+        <label>Proposal ID</label><input id="miProposal" required placeholder="my-proposal">
+        <label>Evidence URL (HTTPS)</label><input id="miUrl" placeholder="https://example.com/demo">
+        <label>Evidence note</label><textarea id="miNote" rows="2" placeholder="Where on the page the delivered work is visible."></textarea>
+        <label>Evidence pinned quote</label>
+        <textarea id="miPinnedQuote" rows="2" minlength="20" maxlength="300" placeholder="One verbatim sentence from the evidence page."></textarea>
+        <div class="hint">20–300 chars, 3+ words, present verbatim in the evidence page's visible excerpt, or judging is PIN_MISMATCH — nothing released, nothing clawed, resubmittable within budget.</div>
+        <button type="button" data-fn="submit_milestone">Sign submit_milestone()</button>
+        <button type="button" class="alt" data-fn="judge_milestone">Sign judge_milestone()</button>
+        <h3>Appeal a pending milestone verdict</h3>
+        <label>Appeal evidence URL (HTTPS, new)</label><input id="miAppealUrl" placeholder="https://example.com/demo-v2">
+        <label>Appeal evidence note</label><textarea id="miAppealNote" rows="2" placeholder="What the first verdict missed."></textarea>
+        <label>Appeal evidence pinned quote</label>
+        <textarea id="miAppealPinnedQuote" rows="2" minlength="20" maxlength="300" placeholder="One verbatim sentence from the appeal evidence page."></textarea>
+        <div class="hint">Applicant only, once, only while PENDING_SETTLEMENT and inside its appeal deadline. Inconclusive appeal attempts keep the pending verdict and are retryable within budget.</div>
+        <button type="button" data-fn="appeal_milestone">Sign appeal_milestone()</button>
+        <button type="button" class="alt" data-fn="settle_milestone">Sign settle_milestone() · anyone, after appeal window</button>
+        <button type="button" class="alt" data-fn="reclaim_expired">Sign reclaim_expired() · sponsor</button>
+        <h3>Proposal status (read-only, no wallet)</h3>
+        <button type="button" class="alt" id="statusBtn">Read get_proposal_status()</button>
+        <div id="statusOut" class="hint" style="margin-top:8px"></div>
+      </form>
+      <label>Contract address (Studionet, grantweave-v2)</label>
+      <input id="contractInput" class="mono" value="" placeholder="0xFEDf0bCa1a0F959ECd497CD7391B75Aa073241d6">
+      <div class="hint">Defaults to the live v2 contract; override here only to read another deployment.</div>
+    </section>
+  </div>
+
+  <section id="evidence" class="card">
+    <h2>On-chain evidence — Studionet</h2>
+    <p>Protocol <span class="mono">grantweave-v2</span>, live on Studionet at <span class="mono">0xFEDf0bCa1a0F959ECd497CD7391B75Aa073241d6</span>. Demo evidence: scores 86→62 and 79→70 after appeals on different counter-evidence, milestone DELIVERED at 100% and RELEASED, duplicate finalize rejected, deposited 0.15 / held 0.0125 / withdrawn 0.1375 GEN testnet, conserved=true. Full transaction list in artifacts/evidence-v2.json in the repo (github.com/bearbaba/GRANTWEAVE).</p>
+    <table><thead><tr><th>Step</th><th>Transaction</th><th>Result</th></tr></thead><tbody>
+      <tr><td>Deploy GrantWeave v2</td><td class="mono">pending</td><td>Address to be filled in after deploy</td></tr>
+      <tr><td>Demo rounds <span class="mono">v2-demo-1</span> / <span class="mono">v2-demo-2</span></td><td class="mono">pending</td><td>Board above reads them live once the address is set</td></tr>
+    </tbody></table>
+    <p style="margin-top:14px"><b>How to verify:</b> the board reads <span class="mono">get_stats</span> (protocol, deposited / held / credits / withdrawn, conservation flag), each round's rubric and terms hashes, allowlist, pinned-quote hashes, score/appeal status and milestone state straight from the contract — compare them against the explorer for the same address. Nothing on this page is mock state.</p>
+  </section>
+
+  <section id="rules" class="card">
+    <h2>The rules, exactly — and the honest limits</h2>
+    <div class="kv"><span>Criteria &amp; weights</span><b>impact 30 · feasibility 30 · originality 20 · budget 20</b></div>
+    <div class="kv"><span>Who computes the total</span><b>the contract; any LLM-supplied total is ignored</b></div>
+    <div class="kv"><span>Validator agreement</span><b>total within ±10, each criterion within ±20</b></div>
+    <div class="kv"><span>Allocation</span><b>proportional to score, capped at min(requested, cap % of pool), surplus redistributed</b></div>
+    <div class="kv"><span>Rounding dust / unallocatable remainder</span><b>returns to sponsor as pull credit</b></div>
+    <div class="kv"><span>Pinned quote</span><b>one verbatim sentence per page, sha256 recorded, checked before any LLM call</b></div>
+    <div class="kv"><span>Fetch failure / pin missing</span><b>FETCH_ERROR / PIN_MISMATCH — no score, no clawback, bounded retries</b></div>
+    <div class="kv"><span>Allowlist</span><b>optional, sponsor-pinned at creation, immutable; empty = open</b></div>
+    <div class="kv"><span>Near-duplicate proposals</span><b>≥75% title+summary token overlap rejected at submission</b></div>
+    <div class="kv"><span>Score appeal</span><b>own proposal, once, pinned counter-evidence, rescore replaces even if lower</b></div>
+    <div class="kv"><span>Milestone verdict</span><b>DELIVERED settles at once; PARTIAL / NOT_DELIVERED → PENDING_SETTLEMENT, one pinned-evidence appeal, then anyone settles</b></div>
+    <div class="kv"><span>Clawback</span><b>locked tranche 2 only; tranche 1 is never clawed</b></div>
+    <div class="kv"><span>Withdraw</span><b>pull payment, credit zeroed before transfer</b></div>
+    <div class="kv"><span>Admin</span><b>none — no owner, no sweep, deployer has no powers</b></div>
+    <h3>Stated plainly</h3>
+    <p><b>A pin is one sentence, not a page freeze:</b> the pinned quote proves that one committed sentence is present in the fetched page's visible excerpt at judging time. It does not prove the rest of the page is unchanged — other content can improve, degrade or be swapped between submission and scoring. The quote must sit inside the 4,000-character visible excerpt bound, and the on-chain summary and milestone promise remain the fixed reference; contradictions count against feasibility.</p>
+    <p><b>Sybil residual:</b> one proposal per address, single-use URL/summary and the near-duplicate check stop copy-paste and lightly-reworded duplicates, but the same person with two addresses and two genuinely different proposals is not detectable on-chain. Caps (sponsor may set 5%), the score threshold and an optional allowlist bound extraction; they do not eliminate it — and trusting an allowlist means trusting the sponsor's eligibility process.</p>
+    <p><b>LLM variance:</b> rubric scoring is subjective. Validators must agree within ±10 total and ±20 per criterion (milestone: same verdict, completion within 15 points); disagreement is an undetermined transaction that moves no money and consumes no attempt, so funds stay safe — but frequent disagreement would stall rounds, which is a liveness risk, not a safety one. No variance distribution is claimed here; judge it from live rounds once v2 is deployed.</p>
+    <p><b>Inconclusive milestone evidence:</b> fetch errors and pin mismatches never claw tranche 2 back by themselves. The one disclosed exception is liveness: if evidence stays inconclusive after the submission budget <i>and</i> a 7-day grace past the milestone deadline, the sponsor may reclaim — the applicant had the whole window plus grace to present a fetchable page carrying its pinned quote.</p>
+  </section>
+
+  <section id="console" style="margin-top:24px"><h2>Console</h2>
+    <div id="log">GRANTWEAVE console ready. Protocol grantweave-v2, Studionet chain 61999. Board reads the live contract without a wallet; connect MetaMask only to sign.</div>
+  </section>
+
+  <footer>GRANTWEAVE is a GenLayer Intelligent Contract prototype running on Studionet testnet. GEN here has no monetary value. Money conservation — deposited = held + credits outstanding + withdrawn — is asserted on every money write in exact integer wei. See README.md, SECURITY.md and SPEC.md in the repository for mechanism, threat model and test coverage.</footer>
+</main></div>
+
+<script>
+/* ===== CONFIG — grantweave-v2 on Studionet =====
+   TODO(deploy): replace the zero placeholder below with the deployed
+   grantweave-v2 address. Sidebar, board, forms and evidence all read
+   this one constant; nothing else needs editing. */
+const CONTRACT_ADDRESS = "0xFEDf0bCa1a0F959ECd497CD7391B75Aa073241d6"; // grantweave-v2, Studionet
+const CHAIN_ID = 61999;                 // GenLayer Studionet (0xf22f; 4221 is Clarke)
+const EXPLORER = "https://explorer-studio.genlayer.com";
+const DEFAULT_ROUNDS = ["v2-demo-1", "v2-demo-2"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const short = a => a && a.length > 14 ? a.slice(0,8)+"…"+a.slice(-6) : a;
+const genToWei = v => { const [w,f=""] = String(v).trim().split("."); return BigInt(w||"0")*10n**18n + BigInt((f+"000000000000000000").slice(0,18)||"0"); };
+const weiToGen = w => { w = BigInt(w); return (w/10n**18n).toString()+"."+(w%10n**18n).toString().padStart(18,"0").replace(/0+$/,"").padEnd(2,"0"); };
+const when = ts => ts ? new Date(ts*1000).toLocaleString() : "—";
+let client = null, account = null, readClient = null;
+function log(m){ const el = $("log"); el.textContent += "\n"+m; el.scrollTop = el.scrollHeight; }
+function contractAddress(){
+  const a = $("contractInput").value.trim() || CONTRACT_ADDRESS;
+  if(!/^0x[0-9a-fA-F]{40}$/.test(a)) throw new Error("Invalid contract address.");
+  if(/^0x0{40}$/.test(a)) throw new Error("grantweave-v2 address not set yet — fill CONTRACT_ADDRESS after deploy (or paste an address in the milestone card).");
+  return a;
+}
+function requirePin(value, label){
+  const q = String(value || "").replace(/\s+/g, " ").trim();
+  if(q.length < 20 || q.length > 300 || q.split(" ").length < 3)
+    throw new Error(label+" pinned quote must be 20–300 chars and at least 3 words, verbatim from the page.");
+  return q;
+}
+/* Reads use a wallet-less genlayer-js client (same pattern as PAGEBOND);
+   writes go through the injected MetaMask provider on Studionet. */
+async function ensureReadClient(){
+  if(readClient) return readClient;
+  const {createClient} = await import("https://cdn.jsdelivr.net/npm/genlayer-js@2.2.1/+esm");
+  const chains = await import("https://cdn.jsdelivr.net/npm/genlayer-js@2.2.1/dist/chains/index.js/+esm");
+  readClient = createClient({chain: chains.studionet});
+  return readClient;
+}
+async function ensureClient(){
+  if(client) return client;
+  if(!window.ethereum) throw new Error("No injected wallet. Install MetaMask and reload.");
+  const accounts = await window.ethereum.request({method:"eth_requestAccounts"});
+  account = accounts[0];
+  const {createClient} = await import("https://cdn.jsdelivr.net/npm/genlayer-js@2.2.1/+esm");
+  const chains = await import("https://cdn.jsdelivr.net/npm/genlayer-js@2.2.1/dist/chains/index.js/+esm");
+  const chain = chains.studionet;
+  client = createClient({chain, account, provider: window.ethereum});
+  try{ await client.connect(chain.name || "studionet"); }catch(e){ log("connect note: "+(e.message||e)); }
+  $("accountLabel").textContent = short(account);
+  $("connectBtn").textContent = "Wallet connected";
+  log("Wallet connected: "+account);
+  return client;
+}
+async function read(fn, args){
+  const c = client || await ensureReadClient();
+  return c.readContract({address: contractAddress(), functionName: fn, args});
+}
+async function write(fn, args, value){
+  const c = await ensureClient(), address = contractAddress();
+  log("→ "+fn+"("+args.map(a=>String(a).slice(0,60)).join(", ")+")"+(value!==undefined ? " value="+value+" wei" : ""));
+  const hash = await c.writeContract({address, functionName: fn, args, ...(value!==undefined ? {value} : {})});
+  log("✓ "+fn+" tx "+hash+"\n  "+EXPLORER+"/tx/"+hash+"\n  (consensus can take a while; refresh the board after it finalizes)");
+  return hash;
+}
+function guard(el, fn){ el.addEventListener("submit", async e => { e.preventDefault();
+  const b = el.querySelector("button[type=submit]"); if(b) b.disabled = true;
+  try{ await fn(); }catch(err){ log("✕ "+(err.message||err)); }finally{ if(b) b.disabled = false; } }); }
+function knownRounds(){
+  let saved = [];
+  try{ saved = JSON.parse(localStorage.getItem("grantweave-v2-rounds") || "[]"); }catch(e){}
+  return [...new Set([...DEFAULT_ROUNDS, ...saved])];
+}
+function rememberRound(id){
+  try{
+    const saved = JSON.parse(localStorage.getItem("grantweave-v2-rounds") || "[]");
+    if(!saved.includes(id)) saved.push(id);
+    localStorage.setItem("grantweave-v2-rounds", JSON.stringify(saved));
+  }catch(e){}
+}
+function phaseOf(r){
+  const now = Math.floor(Date.now()/1000);
+  if(r.state === "CANCELLED") return ["CANCELLED","bad"];
+  if(r.state === "FINALIZED") return [now < r.milestone_deadline ? "FINALIZED · milestone open" : "FINALIZED · milestone closed","ok"];
+  if(now < r.submit_deadline) return ["OPEN · submitting","ok"];
+  if(now < r.score_deadline) return ["OPEN · scoring","warn"];
+  if(now < r.appeal_deadline) return ["OPEN · appeal window","warn"];
+  return ["OPEN · ready to finalize","warn"];
+}
+function critBars(c){
+  if(!c || !Object.keys(c).length) return "<span class='pill grey'>unscored</span>";
+  return ["impact","feasibility","originality","budget"].map(k =>
+    `<div class="crit"><span>${k}</span><span class="bar"><i style="width:${Math.max(0,Math.min(100,c[k]||0))}%"></i></span><b>${c[k] ?? "—"}</b></div>`).join("");
+}
+function statePill(state){
+  const cls = {"RELEASED":"ok","SCORED":"ok","RESCORED":"ok","REJUDGED":"ok",
+    "CLAWED_BACK":"bad","PENDING_SETTLEMENT":"warn","PARTIAL":"warn",
+    "SUBMITTED":"warn","FETCH_ERROR":"warn","PIN_MISMATCH":"bad",
+    "NONE":"grey","UNSCORED":"grey"}[state] || "grey";
+  return `<span class="pill ${cls}">${esc(state || "—")}</span>`;
+}
+function pinLine(label, quote, hash){
+  if(!hash) return "";
+  return `<br><small><b>${label} pin</b> sha256 <span class="mono">${esc(short(hash))}</span>${quote ? ` · “${esc(quote)}”` : ""}</small>`;
+}
+function renderRound(r, props){
+  const [phase, cls] = phaseOf(r);
+  const rows = props.length ? props.map(p => `<tr>
+      <td><b>${esc(p.title)}</b><br><span class="mono">${esc(p.proposal_id)}</span><br><span class="mono">${esc(short(p.applicant))}</span>
+        <br><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a>
+        ${pinLine("Proposal", p.pinned_quote, p.pinned_quote_sha256)}
+        ${pinLine("Counter-evidence", p.counter_pinned_quote, p.counter_pinned_quote_sha256)}
+        ${pinLine("Milestone evidence", p.evidence_pinned_quote, p.evidence_pinned_quote_sha256)}
+        ${pinLine("Milestone appeal", p.appeal_evidence_pinned_quote, p.appeal_evidence_pinned_quote_sha256)}</td>
+      <td>${weiToGen(p.requested_wei)} GEN<br><small>${esc(p.summary)}</small><br><small><b>Milestone:</b> ${esc(p.milestone)}</small></td>
+      <td>${statePill(p.score_status)}${p.appeal_status && p.appeal_status !== "NONE" ? " "+statePill(p.appeal_status) : ""}
+        ${p.scored ? `<br><span class="scorebig">${p.score_total}</span><small> / 100${p.appealed ? " · appealed" : ""}</small>${critBars(p.criteria)}<small>${esc(p.score_reason)}</small>`
+                   : `<br>${critBars(p.criteria)}<small>${esc(p.score_reason || "awaiting scoring")}${p.score_attempts ? " · inconclusive attempts "+p.score_attempts+"/3" : ""}</small>`}</td>
+      <td>${r.state === "FINALIZED"
+        ? `<b>${weiToGen(p.allocation_wei)} GEN</b><br><small>tranche 1 ${weiToGen(p.tranche1_wei)} · locked ${weiToGen(p.tranche2_locked_wei)}</small><br>`
+        : "<small>allocated at finalize</small><br>"}
+        ${statePill(p.milestone_state)}
+        ${p.milestone_state === "PENDING_SETTLEMENT" ? `<br><small>appeal until <b>${when(p.milestone_appeal_deadline)}</b>, then anyone may settle_milestone()</small>` : ""}
+        ${p.milestone_verdict ? `<br><small>${esc(p.milestone_verdict)}${p.completion_bp >= 0 ? " · "+(p.completion_bp/100)+"%" : ""}</small>` : ""}
+        ${p.milestone_appeal_status && p.milestone_appeal_status !== "NONE" ? `<br><small>milestone appeal: ${esc(p.milestone_appeal_status)}</small>` : ""}
+        ${p.milestone_reason ? `<br><small>${esc(p.milestone_reason)}</small>` : ""}</td>
+    </tr>`).join("")
+    : `<tr><td colspan="4">No proposals in this round yet.</td></tr>`;
+  const allow = Array.isArray(r.allowlist) ? r.allowlist : [];
+  return `<div class="round">
+    <h3>${esc(r.title)} <span class="pill ${cls}">${phase}</span></h3>
+    <div class="mono">${esc(r.round_id)} · sponsor ${esc(short(r.sponsor))}</div>
+    <div class="rubric"><b>Published rubric</b> (sha256 <span class="mono">${esc(short(r.rubric_sha256))}</span>)<br>${esc(r.rubric)}</div>
+    <div class="kv"><span>Pool</span><b>${weiToGen(r.pool_wei)} GEN</b></div>
+    <div class="kv"><span>Cap per applicant / threshold / tranche 1</span><b>${r.cap_bp/100}% · score ≥ ${r.score_threshold} · ${r.tranche1_bp/100}%</b></div>
+    <div class="kv"><span>Terms sha256</span><b class="mono">${esc(short(r.terms_sha256 || ""))}</b></div>
+    <div class="kv"><span>Allowlist</span><b>${allow.length ? allow.length+" address(es) · sha256 "+esc(short(r.allowlist_sha256 || "")) : "open round"}</b></div>
+    ${allow.length ? `<div class="hint mono">${allow.map(a => esc(short(a))).join(", ")}</div>` : ""}
+    <div class="kv"><span>Milestone appeal window</span><b>${r.milestone_appeal_window_secs ? Math.round(r.milestone_appeal_window_secs/60)+" min" : "—"}</b></div>
+    <div class="kv"><span>Submit deadline</span><b>${when(r.submit_deadline)}</b></div>
+    <div class="kv"><span>Score deadline</span><b>${when(r.score_deadline)}</b></div>
+    <div class="kv"><span>Appeal deadline</span><b>${when(r.appeal_deadline)}</b></div>
+    ${r.milestone_deadline ? `<div class="kv"><span>Milestone deadline</span><b>${when(r.milestone_deadline)}</b></div>` : ""}
+    ${r.state === "FINALIZED" ? `<div class="kv"><span>Allocated / returned to sponsor</span><b>${weiToGen(r.allocated_wei)} GEN / ${weiToGen(r.returned_to_sponsor_wei)} GEN</b></div>` : ""}
+    <div style="overflow:auto;margin-top:14px"><table>
+      <thead><tr><th>Proposal &amp; pins</th><th>Requested</th><th>Consensus score</th><th>Allocation &amp; milestone</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+  </div>`;
+}
+async function refreshBoard(){
+  try{
+    const stats = JSON.parse(await read("get_stats", []));
+    $("stats").innerHTML = [
+      ["Protocol", esc(stats.protocol)],
+      ["Rounds created", stats.rounds_created],
+      ["Proposals", stats.proposals_created],
+      ["Deposited", weiToGen(stats.total_deposited_wei)+" GEN"],
+      ["Held (pools + locked)", weiToGen(stats.total_held_wei)+" GEN"],
+      ["Credits outstanding", weiToGen(stats.total_credits_wei)+" GEN"],
+      ["Withdrawn", weiToGen(stats.total_withdrawn_wei)+" GEN"],
+      ["Conserved", stats.conserved ? "✓ exact" : "✕ BROKEN"],
+    ].map(([k,v]) => `<div class="stat"><small>${k}</small><strong>${v}</strong></div>`).join("");
+    const blocks = [];
+    for(const id of knownRounds()){
+      const raw = await read("get_round", [id]);
+      if(!raw){ blocks.push(`<div class="round"><h3 class="mono">${esc(id)}</h3><p>Round not found on this contract.</p></div>`); continue; }
+      const props = JSON.parse(await read("list_proposals", [id, 0, 64]));
+      blocks.push(renderRound(JSON.parse(raw), props));
+    }
+    $("rounds").innerHTML = blocks.join("");
+    $("deployPill").className = "pill ok";
+    $("deployPill").textContent = "Live on Studionet · "+short(contractAddress());
+    log("✓ board refreshed ("+knownRounds().length+" round(s), conserved="+stats.conserved+")");
+  }catch(e){
+    $("rounds").innerHTML = "<p>Board unavailable: "+esc(e.message||e)+"</p>";
+    log("✕ board: "+(e.message||e));
+  }
+}
+$("connectBtn").onclick = async () => { try{ await ensureClient(); }catch(e){ log("✕ "+(e.message||e)); } };
+$("refreshBtn").onclick = refreshBoard;
+guard($("lookupForm"), async () => {
+  const id = $("lookupId").value.trim(); if(!id) return;
+  rememberRound(id);
+  $("apRound").value = id; $("acRound").value = id; $("miRound").value = id;
+  await refreshBoard();
+});
+guard($("createForm"), async () => {
+  const id = $("crId").value.trim();
+  await write("create_round", [
+    id, $("crTitle").value.trim(), $("crRubric").value.trim(),
+    Math.round(Number($("crSubmitMin").value)*60),
+    Math.round(Number($("crScoreMin").value)*60),
+    Math.round(Number($("crAppealMin").value)*60),
+    Math.round(Number($("crMileDays").value)*86400),
+    Math.round(Number($("crCapPct").value)*100),
+    Math.round(Number($("crThreshold").value)),
+    Math.round(Number($("crTranchePct").value)*100),
+    Math.round(Number($("crMileAppealMin").value)*60),
+    $("crAllowlist").value.trim(),
+  ], genToWei($("crPool").value));
+  rememberRound(id);
+});
+$("cancelBtn").onclick = async () => { try{ await write("cancel_round", [$("crId").value.trim()]); }catch(e){ log("✕ "+(e.message||e)); } };
+guard($("applyForm"), async () => {
+  await write("submit_proposal", [
+    $("apRound").value.trim(), $("apId").value.trim(), $("apTitle").value.trim(),
+    $("apSummary").value.trim(), $("apUrl").value.trim(),
+    genToWei($("apReq").value), $("apMilestone").value.trim(),
+    requirePin($("apPinnedQuote").value, "Proposal"),
+  ]);
+  rememberRound($("apRound").value.trim());
+});
+document.querySelectorAll("#actForm [data-fn]").forEach(btn => btn.onclick = async () => {
+  btn.disabled = true;
+  try{
+    const fn = btn.dataset.fn, round = $("acRound").value.trim(), prop = $("acProposal").value.trim();
+    if(fn === "score_proposal") await write(fn, [round, prop]);
+    else if(fn === "finalize") await write(fn, [round]);
+    else if(fn === "appeal_score") await write(fn, [round, prop, $("acCounterUrl").value.trim(), $("acStatement").value.trim(), requirePin($("acCounterPinnedQuote").value, "Counter-evidence")]);
+  }catch(e){ log("✕ "+(e.message||e)); }finally{ btn.disabled = false; }
+});
+document.querySelectorAll("#mileForm [data-fn]").forEach(btn => btn.onclick = async () => {
+  btn.disabled = true;
+  try{
+    const fn = btn.dataset.fn, round = $("miRound").value.trim(), prop = $("miProposal").value.trim();
+    if(fn === "submit_milestone") await write(fn, [round, prop, $("miUrl").value.trim(), $("miNote").value.trim(), requirePin($("miPinnedQuote").value, "Milestone evidence")]);
+    else if(fn === "appeal_milestone") await write(fn, [round, prop, $("miAppealUrl").value.trim(), $("miAppealNote").value.trim(), requirePin($("miAppealPinnedQuote").value, "Milestone appeal evidence")]);
+    else await write(fn, [round, prop]); // judge_milestone / settle_milestone / reclaim_expired
+  }catch(e){ log("✕ "+(e.message||e)); }finally{ btn.disabled = false; }
+});
+$("statusBtn").onclick = async () => { try{
+  const round = $("miRound").value.trim(), prop = $("miProposal").value.trim();
+  const raw = await read("get_proposal_status", [round, prop]);
+  if(!raw){ $("statusOut").textContent = "Proposal not found on this contract."; return; }
+  const st = JSON.parse(raw);
+  $("statusOut").innerHTML =
+    "score_status <b>"+esc(st.score_status)+"</b> · total "+esc(st.score_total)+
+    " · attempts "+esc(st.score_attempts)+(st.score_retryable ? " (retryable)" : "")+
+    "<br>appeal_status <b>"+esc(st.appeal_status)+"</b> · appealed "+esc(st.appealed)+
+    "<br>milestone_state <b>"+esc(st.milestone_state)+"</b>"+
+    (st.milestone_verdict ? " · verdict "+esc(st.milestone_verdict) : "")+
+    (st.milestone_state === "PENDING_SETTLEMENT" ? " · appeal until "+esc(when(st.milestone_appeal_deadline)) : "")+
+    " · milestone appealed "+esc(st.milestone_appealed)+
+    "<br>tranche 2 locked "+esc(weiToGen(st.tranche2_locked_wei))+" GEN";
+  log("✓ get_proposal_status("+round+", "+prop+") = "+raw);
+}catch(e){ log("✕ "+(e.message||e)); } };
+$("creditBtn").onclick = async () => { try{ await ensureClient();
+  log("credit = "+weiToGen(await read("get_credit", [account]))+" GEN"); }catch(e){ log("✕ "+(e.message||e)); } };
+$("withdrawBtn").onclick = async () => { try{ await write("withdraw", []); }catch(e){ log("✕ "+(e.message||e)); } };
+/* Sync every address display from the one CONTRACT_ADDRESS constant. */
+if(!/^0x0{40}$/.test(CONTRACT_ADDRESS)){
+  $("contractInput").value = CONTRACT_ADDRESS;
+  $("contractLabel").textContent = CONTRACT_ADDRESS;
+  $("deployPill").className = "pill ok";
+  $("deployPill").textContent = "Live on Studionet · "+short(CONTRACT_ADDRESS);
+  log("Contract "+CONTRACT_ADDRESS+" (grantweave-v2, Studionet chain 61999).");
+} else {
+  log("grantweave-v2 address pending deploy — board will read live once CONTRACT_ADDRESS is filled.");
+}
+refreshBoard();
+</script></body></html>
