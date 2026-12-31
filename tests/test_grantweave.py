@@ -1256,7 +1256,7 @@ class GrantWeaveTest(unittest.TestCase):
         self.assertEqual(len(page2), 1)
         self.assertEqual(self.c.get_round("nope"), "")
         self.assertEqual(self.c.get_proposal("r1", "nope"), "")
-        self.assertEqual(self.c.get_protocol_version(), "grantweave-v3.1")
+        self.assertEqual(self.c.get_protocol_version(), "grantweave-v3.2")
         self.assertFalse(hasattr(self.c, "sweep"))
         self.assertFalse(hasattr(self.c, "withdraw_pool"))
 
@@ -1397,6 +1397,24 @@ class GrantWeaveTest(unittest.TestCase):
         with self.assertRaises(gw.gl.vm.UserError):
             self.settle(now=T0 + 33001)
         self.assertConserved()
+
+    # v3.2 threshold-aware consensus ------------------------------------
+    def test_scores_agree_threshold_aware(self):
+        def scored(total):
+            return {"outcome": "SCORED", "fetch_error": "",
+                    "pin_mismatch": "", "total": total,
+                    "criteria": {k: total for k in gw.CRITERIA}}
+        # opposite sides of threshold 60 never agree, even 1 apart
+        self.assertFalse(gw._scores_agree(scored(59), scored(60), 60))
+        self.assertFalse(gw._scores_agree(scored(60), scored(59), 60))
+        # same side within tolerance agrees, incl. exact boundary
+        self.assertTrue(gw._scores_agree(scored(60), scored(61), 60))
+        self.assertTrue(gw._scores_agree(scored(58), scored(59), 60))
+        self.assertTrue(gw._scores_agree(scored(60), scored(60), 60))
+        self.assertTrue(gw._scores_agree(scored(59), scored(59), 60))
+        # threshold 0 / 100 edges
+        self.assertTrue(gw._scores_agree(scored(0), scored(5), 0))
+        self.assertFalse(gw._scores_agree(scored(99), scored(100), 100))
 
 
 if __name__ == "__main__":

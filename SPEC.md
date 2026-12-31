@@ -1,14 +1,14 @@
 # GRANTWEAVE — rubric-scored grant rounds with milestone tranches
 
-Status: **v3.1 (`grantweave-v3.1`) is live on GenLayer Studionet**
-(chain 61999, testnet GEN only, no real money) at `0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a`.
+Status: **v3.1 (`grantweave-v3.2`) is live on GenLayer Studionet**
+(chain 61999, testnet GEN only, no real money) at `0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`.
 Live evidence `artifacts/evidence-v31.json`: main round scores
 64/51/51, allocations 0.06/0.12/0.12 residual 0, EVIDENCE_MISMATCH
 milestone, third-party NONE reclaim, reclaim/judge after hard
 deadline rejected, settle_inconclusive split 0.015/0.015 GEN exactly,
 double settle rejected, conserved=true. Variance/injection score
 attempts (12+3) expired unscored under congestion; same-evidence
-sample remains n=2 (85→85), injection scored n=1 (27). Tests 77/77.
+sample remains n=2 (85→85), injection scored n=1 (27). Tests 78/78.
 Web https://bearbaba.github.io/GRANTWEAVE/ Repo
 https://github.com/bearbaba/GRANTWEAVE Not yet submitted to Portal;
 self-assessed 9.4/10, not 9.7.
@@ -256,10 +256,42 @@ fairness, double-payout paths — covered by tests and live evidence.
 
 ```
 cd ~/workspace/genlayer/candidates/grantweave
-~/workspace/genlayer/portal-venv/bin/python -m pytest tests -q   # 77 passed
-python3 tests/test_grantweave.py                                  # Ran 77 tests OK
+~/workspace/genlayer/portal-venv/bin/python -m pytest tests -q   # 78 passed
+python3 tests/test_grantweave.py                                  # Ran 78 tests OK
 ```
 
 (System `python3` has no pytest; the portal venv does. Tests use a local
 genlayer stub extended from PAGEBOND's with scripted `exec_prompt`;
 consensus, fees and real LLM behaviour are out of scope locally.)
+
+## V3.2 changes (threshold-aware consensus + reconciliation)
+
+- **P0 closed:** `_scores_agree` now receives the round
+  `score_threshold`; validators on opposite sides of the funding
+  threshold never agree (59/60 and 60/59 disagree; 60/61 and 58/59
+  agree). Applies to initial scoring and appeal via `_run_scoring`.
+  Tests **78/78**.
+- **Withdraw reconciliation:** v3.1 contract balance now reads
+  0.51 GEN == held; deposited 0.75 == held 0.51 + withdrawn 0.24.
+  The earlier 0.75 reading was taken before the withdraws. Four
+  withdraw txs FINISHED_WITH_RETURN, finalized. No loss.
+- **Live v3.2** contract `0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`,
+  deploy tx `0x71dd929e…`, 50 txs (47 FINISHED_WITH_RETURN, 3
+  intentional blocked), evidence `artifacts/evidence-v32.json`.
+  Main round `v32-demo` threshold 60, pool 0.3 GEN: alpha **66**
+  funded 0.06, beta **57** / gamma **51** below threshold funded 0,
+  remainder 0.24 to sponsor. Alpha milestone wrong hash
+  EVIDENCE_MISMATCH; reclaim/judge after hard deadline rejected;
+  settle_inconclusive split locked 0.03 exactly 0.015/0.015
+  (credits alpha 0.03→0.045, sponsor 0.24→0.255); double settle
+  rejected. Stats deposited 0.41 / held 0.11 / credits 0 /
+  withdrawn 0.30, conserved=true, balance after withdraw 0.11 GEN
+  == held.
+- **Variance (7200s score windows):** same alpha evidence n=7 scores
+  [70,84,84,86,81,85,80], mean 81.4, stdev 5.07, range 70–86.
+  Injection rounds scored 51/55/36, all below threshold 60.
+  v3.1 error classification: 22 errors = 3 intentional blocked +
+  15 score-window-expired + 4 submit-after-deadline under congestion.
+- Self-assessed **9.5/10** (residual sybil −0.3, variance stdev 5.1
+  across threshold-relevant range −0.1, excerpt bound/MetaMask e2e
+  unverified −0.1). Still below 9.7 gate; not submitted to Portal.

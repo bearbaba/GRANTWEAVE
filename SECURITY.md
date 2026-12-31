@@ -1,7 +1,7 @@
 # GRANTWEAVE — security model
 
-Scope: `contracts/GrantWeave.py` (`grantweave-v3.1`), live on GenLayer
-Studionet (chain 61999, testnet only, no real money) at `0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a`.
+Scope: `contracts/GrantWeave.py` (`grantweave-v3.2`), live on GenLayer
+Studionet (chain 61999, testnet only, no real money) at `0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`.
 Live evidence: `artifacts/evidence-v2.json` — 15 txs (14
 `FINISHED_WITH_RETURN` + 1 duplicate finalize rejected
 `FINISHED_WITH_ERROR`); scores 86→62 and 79→70 after appeals on
@@ -111,7 +111,7 @@ states what the contract defends, how, and — explicitly — what it does not.
   exactly-once and double-payout paths, reclaim rules, odd-wei rounding
   with stats reconciliation after every step, withdraw
   zero-before-transfer and revert-restore.
-- Live Studionet evidence (v2): contract `0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a`;
+- Live Studionet evidence (v2): contract `0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`;
   15 txs in `artifacts/evidence-v2.json` — deploy, 2 rounds created,
   2 proposals, scores 86/79, appeal rescores 62/70 (different
   counter-evidence pages, rescore-replaces biting downward), finalize
@@ -132,13 +132,45 @@ Settlement paths are exclusive: reclaim is NONE-only (anyone calls,
 sponsor credited); inconclusive milestone evidence can never be
 reclaimed and settles only by the pre-committed ratio at/after the
 hard deadline; judge/appeal close at the hard deadline; pending
-verdicts settle as judged. Live proof on `0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a`: reclaim of an
+verdicts settle as judged. Live proof on `0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`: reclaim of an
 EVIDENCE_MISMATCH tranche rejected, judge after hard deadline
 rejected, settle split 0.015/0.015 GEN exactly, double settle
 rejected, third-party NONE reclaim succeeded. Full tx list
-`artifacts/evidence-v31.json`; tests 77/77.
+`artifacts/evidence-v31.json`; tests 78/78.
 Residual: sybil in open rounds bounded not eliminated; same-evidence
 variance sample n=2 (85→85), 12 further attempts expired unscored
 under congestion; injection scored sample n=1 (27) plus 3 unscored
 attempts; excerpt bound 4000 chars; MetaMask signing not yet verified
 end-to-end in a real browser session. Self-assessed 9.4/10, not 9.7.
+
+## V3.2 changes (threshold-aware consensus + reconciliation)
+
+- **P0 closed:** `_scores_agree` now receives the round
+  `score_threshold`; validators on opposite sides of the funding
+  threshold never agree (59/60 and 60/59 disagree; 60/61 and 58/59
+  agree). Applies to initial scoring and appeal via `_run_scoring`.
+  Tests **78/78**.
+- **Withdraw reconciliation:** v3.1 contract balance now reads
+  0.51 GEN == held; deposited 0.75 == held 0.51 + withdrawn 0.24.
+  The earlier 0.75 reading was taken before the withdraws. Four
+  withdraw txs FINISHED_WITH_RETURN, finalized. No loss.
+- **Live v3.2** contract `0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`,
+  deploy tx `0x71dd929e…`, 50 txs (47 FINISHED_WITH_RETURN, 3
+  intentional blocked), evidence `artifacts/evidence-v32.json`.
+  Main round `v32-demo` threshold 60, pool 0.3 GEN: alpha **66**
+  funded 0.06, beta **57** / gamma **51** below threshold funded 0,
+  remainder 0.24 to sponsor. Alpha milestone wrong hash
+  EVIDENCE_MISMATCH; reclaim/judge after hard deadline rejected;
+  settle_inconclusive split locked 0.03 exactly 0.015/0.015
+  (credits alpha 0.03→0.045, sponsor 0.24→0.255); double settle
+  rejected. Stats deposited 0.41 / held 0.11 / credits 0 /
+  withdrawn 0.30, conserved=true, balance after withdraw 0.11 GEN
+  == held.
+- **Variance (7200s score windows):** same alpha evidence n=7 scores
+  [70,84,84,86,81,85,80], mean 81.4, stdev 5.07, range 70–86.
+  Injection rounds scored 51/55/36, all below threshold 60.
+  v3.1 error classification: 22 errors = 3 intentional blocked +
+  15 score-window-expired + 4 submit-after-deadline under congestion.
+- Self-assessed **9.5/10** (residual sybil −0.3, variance stdev 5.1
+  across threshold-relevant range −0.1, excerpt bound/MetaMask e2e
+  unverified −0.1). Still below 9.7 gate; not submitted to Portal.

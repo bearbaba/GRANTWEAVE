@@ -104,7 +104,7 @@ import json
 import re
 from datetime import datetime, timezone
 
-PROTOCOL = "grantweave-v3.1"
+PROTOCOL = "grantweave-v3.2"
 MIN_POOL_WEI = 10 ** 16            # 0.01 GEN (testnet-demo friendly)
 MAX_POOL_WEI = 100 * 10 ** 18      # 100 GEN
 MIN_SUBMIT_WINDOW = 120
@@ -593,12 +593,17 @@ def _judge_milestone_nondet(milestone, evidence_url, note,
     return _normalize_milestone(raw)
 
 
-def _scores_agree(leader: dict, mine: dict) -> bool:
+def _scores_agree(leader: dict, mine: dict, threshold: int = 0) -> bool:
     if leader["outcome"] != "SCORED" or mine["outcome"] != "SCORED":
         return (leader["outcome"] == mine["outcome"]
                 and leader["fetch_error"] == mine["fetch_error"]
                 and leader["pin_mismatch"] == mine["pin_mismatch"]
                 and leader["outcome"] in ("FETCH_ERROR", "PIN_MISMATCH", "EVIDENCE_MISMATCH"))
+    # Threshold-aware consensus: a 1-point split across the funding
+    # threshold changes allocation eligibility, so validators on
+    # opposite sides never agree regardless of tolerance.
+    if (leader["total"] >= threshold) != (mine["total"] >= threshold):
+        return False
     if abs(leader["total"] - mine["total"]) > SCORE_TOTAL_TOLERANCE:
         return False
     return all(abs(leader["criteria"][k] - mine["criteria"][k])
@@ -1008,7 +1013,8 @@ class GrantWeave(gl.Contract):
                     prop["evidence_sha256"], counter_url,
                     counter_statement, counter_pinned_quote,
                     counter_evidence_sha256)
-                return _scores_agree(leader, mine)
+                return _scores_agree(leader, mine,
+                                     int(rnd["score_threshold"]))
             except Exception:
                 return False
 

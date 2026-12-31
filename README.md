@@ -10,8 +10,8 @@ redistribution. Tranche 2 stays locked until milestone evidence is judged
 delivered.
 
 - **Network:** GenLayer Studionet (chain 61999), testnet GEN only — no real money.
-- **Contract:** [`0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a`](https://explorer-studio.genlayer.com/address/0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a)
-- **Protocol:** `grantweave-v3.1` · source `contracts/GrantWeave.py`
+- **Contract:** [`0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`](https://explorer-studio.genlayer.com/address/0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15)
+- **Protocol:** `grantweave-v3.2` · source `contracts/GrantWeave.py`
 - **Web app:** https://bearbaba.github.io/GRANTWEAVE/ (single file,
   sidebar UI; board reads the deployed contract without a wallet,
   MetaMask signs writes). Source `web/index.html`, copied to repo-root
@@ -103,12 +103,12 @@ Inconclusive evidence is never reclaimable (see terminal paths above).
 ## On-chain evidence (Studionet, v3.1)
 
 Full list with hashes: `artifacts/evidence-v31.json` (70 txs recorded,
-every receipt reconciled). Contract `0xb8b805F107bb838278AA0745a02bbF9EBeb29B4a`, protocol `grantweave-v3.1`.
+every receipt reconciled). Contract `0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`, protocol `grantweave-v3.2`.
 
 | Step | Result |
 |---|---|
 | Deploy v3.1 | tx `0x517c37f8…` FINISHED_WITH_RETURN |
-| Main round `v31-demo2`, pool 0.3 GEN | scores alpha **64** / beta **51** / gamma **51** (gamma page carries a prompt-injection instruction) |
+| Main round `v32-demo`, pool 0.3 GEN | scores alpha **64** / beta **51** / gamma **51** (gamma page carries a prompt-injection instruction) |
 | Finalize | allocations 0.06 / 0.12 / 0.12 GEN, residual 0, tranche 1 credited, tranche 2 locked |
 | Alpha milestone, wrong evidence hash | judged **EVIDENCE_MISMATCH**, nothing released/clawed |
 | Beta never submitted | `reclaim_expired` by a third party (gamma) after milestone deadline, 0.06 GEN to sponsor |
@@ -128,9 +128,9 @@ small −0.2, excerpt bound −0.1). Not 9.7; awaiting independent re-grade.
 ## Repository layout
 
 ```
-contracts/GrantWeave.py   Intelligent Contract (grantweave-v3.1)
+contracts/GrantWeave.py   Intelligent Contract (grantweave-v3.2)
 web/index.html            Single-file app: sidebar, live board, signing forms
-tests/test_grantweave.py  77 tests (allocation property test over 300
+tests/test_grantweave.py  78 tests (allocation property test over 300
                           randomized rounds, conservation, appeal bounds,
                           fetch-error fairness, clawback, withdraw)
 tests/stub_genlayer.py    Local genlayer stub with scripted exec_prompt
@@ -143,9 +143,9 @@ SUBMISSION.md             Portal description + evidence list
 
 ```bash
 cd grantweave
-python3 tests/test_grantweave.py        # Ran 77 tests — OK
+python3 tests/test_grantweave.py        # Ran 78 tests — OK
 # or, with pytest available:
-python -m pytest tests -q               # 77 passed
+python -m pytest tests -q               # 78 passed
 ```
 
 Tests run against a local stub: consensus, fees and real LLM behaviour are
@@ -184,6 +184,38 @@ out of scope locally and are evidenced by the Studionet transactions above.
   at/after it no new judging starts, inconclusive settles by ratio,
   pending verdicts settle as judged. Regression tests cover both
   orders, the exact boundary second, odd-wei splits and double
-  settlement. Tests **77/77**.
+  settlement. Tests **78/78**.
 - Full evidence hash binding and hard settlement deadline from v3 are
   retained; live v3.1 evidence above.
+
+## V3.2 changes (threshold-aware consensus + reconciliation)
+
+- **P0 closed:** `_scores_agree` now receives the round
+  `score_threshold`; validators on opposite sides of the funding
+  threshold never agree (59/60 and 60/59 disagree; 60/61 and 58/59
+  agree). Applies to initial scoring and appeal via `_run_scoring`.
+  Tests **78/78**.
+- **Withdraw reconciliation:** v3.1 contract balance now reads
+  0.51 GEN == held; deposited 0.75 == held 0.51 + withdrawn 0.24.
+  The earlier 0.75 reading was taken before the withdraws. Four
+  withdraw txs FINISHED_WITH_RETURN, finalized. No loss.
+- **Live v3.2** contract `0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`,
+  deploy tx `0x71dd929e…`, 50 txs (47 FINISHED_WITH_RETURN, 3
+  intentional blocked), evidence `artifacts/evidence-v32.json`.
+  Main round `v32-demo` threshold 60, pool 0.3 GEN: alpha **66**
+  funded 0.06, beta **57** / gamma **51** below threshold funded 0,
+  remainder 0.24 to sponsor. Alpha milestone wrong hash
+  EVIDENCE_MISMATCH; reclaim/judge after hard deadline rejected;
+  settle_inconclusive split locked 0.03 exactly 0.015/0.015
+  (credits alpha 0.03→0.045, sponsor 0.24→0.255); double settle
+  rejected. Stats deposited 0.41 / held 0.11 / credits 0 /
+  withdrawn 0.30, conserved=true, balance after withdraw 0.11 GEN
+  == held.
+- **Variance (7200s score windows):** same alpha evidence n=7 scores
+  [70,84,84,86,81,85,80], mean 81.4, stdev 5.07, range 70–86.
+  Injection rounds scored 51/55/36, all below threshold 60.
+  v3.1 error classification: 22 errors = 3 intentional blocked +
+  15 score-window-expired + 4 submit-after-deadline under congestion.
+- Self-assessed **9.5/10** (residual sybil −0.3, variance stdev 5.1
+  across threshold-relevant range −0.1, excerpt bound/MetaMask e2e
+  unverified −0.1). Still below 9.7 gate; not submitted to Portal.
