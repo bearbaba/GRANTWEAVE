@@ -220,3 +220,7 @@ out of scope locally and are evidenced by the Studionet transactions above.
 - Self-assessed **9.5/10** (residual sybil −0.3, variance stdev 5.1
   across threshold-relevant range −0.1, excerpt bound/MetaMask e2e
   unverified −0.1). Still below 9.7 gate; submitted to Portal Projects 31/12/2026, Pending Review.
+
+## Web signing E2E (01/01/2027)
+- App enforces Studionet 61999 (`wallet_switchEthereumChain`, add-chain fallback), estimates fees via genlayer-js 2.2.1 `estimateTransactionFeesForWrite`, passes nested `fees`, and waits for FINALIZED receipt. Board reads without a wallet.
+- Real form E2E (injected EIP-1193 provider, existing Gau testnet wallet, provider started on chain 1 and was switched to 61999): create_round `0xde831678…a0fc`, cancel_round `0x8e2563dd…1113`, withdraw `0x47ee6e30…7536` — all FINALIZED. Full record: `artifacts/web-e2e-2027-01-01.json`. Honest limit: this proves the form/provider/ABI/fee path, not a human clicking the MetaMask extension UI.

@@ -59,6 +59,7 @@ th{background:var(--teal);color:#fff;font-size:12px;letter-spacing:.05em;text-tr
 #log{background:#0c1a18;color:#b9ecd9;padding:16px;border-radius:10px;white-space:pre-wrap;min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.55;overflow:auto;max-height:340px}
 footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-width:860px}
 @media(max-width:860px){.layout{grid-template-columns:1fr}aside{position:static;height:auto}main{padding:22px 16px 44px}h1{font-size:35px}.row4{grid-template-columns:1fr 1fr}}
+@media(max-width:860px){main{overflow-x:hidden}.card{overflow-x:auto}table{min-width:560px}}
 </style></head><body>
 <div class="layout">
 <aside>
@@ -309,6 +310,39 @@ async function ensureReadClient(){
   readClient = createClient({chain: chains.studionet});
   return readClient;
 }
+
+async function enforceStudionet(chain){
+  const hex = "0x"+CHAIN_ID.toString(16);
+  let cur = await window.ethereum.request({method:"eth_chainId"});
+  if(parseInt(cur,16) !== CHAIN_ID){
+    try{ await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:hex}]}); }
+    catch(e){
+      if(e && (e.code===4902 || /unrecognized|not added|unknown chain/i.test(e.message||""))){
+        await window.ethereum.request({method:"wallet_addEthereumChain",params:[{chainId:hex,
+          chainName:"GenLayer Studionet",
+          nativeCurrency:{name:"GEN Token",symbol:"GEN",decimals:18},
+          rpcUrls:["https://studio.genlayer.com/api"],
+          blockExplorerUrls:[EXPLORER]}]});
+      } else throw e;
+    }
+    cur = await window.ethereum.request({method:"eth_chainId"});
+  }
+  if(parseInt(cur,16) !== CHAIN_ID)
+    throw new Error("Wallet is on chain "+parseInt(cur,16)+", not GenLayer Studionet "+CHAIN_ID+". Signing blocked.");
+  log("✓ wallet chain verified: GenLayer Studionet "+CHAIN_ID);
+}
+let walletListenersBound=false;
+function bindWalletListeners(){
+  if(walletListenersBound || !window.ethereum || !window.ethereum.on) return;
+  walletListenersBound=true;
+  window.ethereum.on("accountsChanged", a=>{ client=null; account=(a&&a[0])||null;
+    $("accountLabel").textContent = account?short(account):"not connected";
+    $("connectBtn").textContent = account?"Reconnect MetaMask":"Connect MetaMask";
+    log("Wallet account changed — reconnect to sign."); });
+  window.ethereum.on("chainChanged", c=>{ client=null;
+    log("Wallet chain changed to "+parseInt(c,16)+" — reconnect; signing requires Studionet "+CHAIN_ID+"."); });
+}
+
 async function ensureClient(){
   if(client) return client;
   if(!window.ethereum) throw new Error("No injected wallet. Install MetaMask and reload.");
@@ -317,8 +351,9 @@ async function ensureClient(){
   const {createClient} = await import("https://cdn.jsdelivr.net/npm/genlayer-js@2.2.1/+esm");
   const chains = await import("https://cdn.jsdelivr.net/npm/genlayer-js@2.2.1/dist/chains/index.js/+esm");
   const chain = chains.studionet;
+  bindWalletListeners();
+  await enforceStudionet(chain);
   client = createClient({chain, account, provider: window.ethereum});
-  try{ await client.connect(chain.name || "studionet"); }catch(e){ log("connect note: "+(e.message||e)); }
   $("accountLabel").textContent = short(account);
   $("connectBtn").textContent = "Wallet connected";
   log("Wallet connected: "+account);
@@ -331,7 +366,12 @@ async function read(fn, args){
 async function write(fn, args, value){
   const c = await ensureClient(), address = contractAddress();
   log("→ "+fn+"("+args.map(a=>String(a).slice(0,60)).join(", ")+")"+(value!==undefined ? " value="+value+" wei" : ""));
-  const hash = await c.writeContract({address, functionName: fn, args, ...(value!==undefined ? {value} : {})});
+  const est = await c.estimateTransactionFeesForWrite({address,functionName:fn,args,...(value!==undefined?{value}:{})});
+  log("… estimated fee "+est.feeValue.toString()+" wei (testnet GEN, on top of value)");
+  const hash = await c.writeContract({address,functionName:fn,args,...(value!==undefined?{value}:{}),fees:{distribution:est.distribution,messageAllocations:est.messageAllocations,feeValue:est.feeValue}});
+  log("… "+fn+" tx "+hash+" — waiting for FINALIZED receipt");
+  try{ const r=await c.waitForTransactionReceipt({hash,waitUntil:"finalized",retries:120});
+    log("✓ "+fn+" FINALIZED "+JSON.stringify(r&&r.status||r)); }catch(e){ log("… receipt wait: "+(e.message||e)+" — check explorer"); }
   log("✓ "+fn+" tx "+hash+"\n  "+EXPLORER+"/tx/"+hash+"\n  (consensus can take a while; refresh the board after it finalizes)");
   return hash;
 }

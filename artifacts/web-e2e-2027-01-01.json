@@ -1,0 +1,29 @@
+{
+  "date": "2027-01-01",
+  "network": "GenLayer Studionet",
+  "chain_id": 61999,
+  "contract": "0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15",
+  "protocol": "grantweave-v3.2",
+  "method": "Real web form in headless Chromium with injected EIP-1193 provider signing as existing Gau testnet wallet 0x5ca25dEE4373049BC99767Ea64644FC97a2b9CF0. Provider started on chain 1; app requested wallet_switchEthereumChain to 61999 and verified chain before signing. This proves form/provider/ABI/fee/finalized-receipt path; it is not a human clicking the MetaMask extension UI.",
+  "round_id": "e2e-web-myci5sut",
+  "transactions": [
+    {
+      "fn": "create_round",
+      "tx": "0xde83167807b82880313e3d20a1dfcb06c1a06737aaf82f356504caa11584a0fc",
+      "status": "FINALIZED",
+      "value_gen": 0.01
+    },
+    {
+      "fn": "cancel_round",
+      "tx": "0x8e2563dd246e3301c99c4e70d5a9fb85ee04ea6f4ff247a32c649a185e991113",
+      "status": "FINALIZED"
+    },
+    {
+      "fn": "withdraw",
+      "tx": "0x47ee6e30af69a0100d1616253c77e2a97ecb59a0d773cdb99c38a6c6a3707536",
+      "status": "FINALIZED"
+    }
+  ],
+  "board_without_wallet": "board refreshed (1 round(s), conserved=true) before connect",
+  "fee_fix": "genlayer-js 2.2.1 estimateTransactionFeesForWrite + nested fees {distribution,messageAllocations,feeValue} + waitForTransactionReceipt waitUntil finalized"
+}
