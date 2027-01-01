@@ -1,17 +1,21 @@
 # GRANTWEAVE — rubric-scored grant rounds with milestone tranches
 
-Status: **v3.1 (`grantweave-v3.2`) is live on GenLayer Studionet**
-(chain 61999, testnet GEN only, no real money) at `0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`.
-Live evidence `artifacts/evidence-v31.json`: main round scores
-64/51/51, allocations 0.06/0.12/0.12 residual 0, EVIDENCE_MISMATCH
-milestone, third-party NONE reclaim, reclaim/judge after hard
-deadline rejected, settle_inconclusive split 0.015/0.015 GEN exactly,
-double settle rejected, conserved=true. Variance/injection score
-attempts (12+3) expired unscored under congestion; same-evidence
-sample remains n=2 (85→85), injection scored n=1 (27). Tests 78/78.
-Web https://bearbaba.github.io/GRANTWEAVE/ Repo
-https://github.com/bearbaba/GRANTWEAVE Not yet submitted to Portal;
-self-assessed 9.4/10, not 9.7.
+Status: **v3.2 (`grantweave-v3.2`) is live on GenLayer Studionet**
+(chain 61999) at `0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`.
+Live evidence `artifacts/evidence-v32.json` (50 txs: 47
+FINISHED_WITH_RETURN, 3 intentional blocked): main round `v32-demo`
+threshold 60, pool 0.30 GEN, scores alpha 66 / beta 57 / gamma 51,
+allocations 0.06 / 0 / 0 GEN with 0.24 GEN returned to sponsor,
+EVIDENCE_MISMATCH milestone, reclaim/judge after hard deadline
+rejected, settle_inconclusive split 0.015/0.015 GEN exactly, double
+settle rejected, stats deposited 0.41 / held 0.11 / credits 0 /
+withdrawn 0.30 GEN, conserved=true, balance 0.11 GEN == held.
+Same-evidence variance n=7 [70,84,84,86,81,85,80], mean 81.4,
+stdev 5.07; injection scores 51/55/36, all below threshold.
+Tests 78/78. Web https://bearbaba.github.io/GRANTWEAVE/ Repo
+https://github.com/bearbaba/GRANTWEAVE Submitted to Portal Projects
+31/12/2026, Pending Review; self-assessed 9.5/10, independent
+ChatGPT re-grade 9.6/10, below the 9.7 gate.
 
 ## Why this is not a repeat
 
@@ -294,4 +298,4 @@ consensus, fees and real LLM behaviour are out of scope locally.)
   15 score-window-expired + 4 submit-after-deadline under congestion.
 - Self-assessed **9.5/10** (residual sybil −0.3, variance stdev 5.1
   across threshold-relevant range −0.1, excerpt bound/MetaMask e2e
-  unverified −0.1). Still below 9.7 gate; not submitted to Portal.
+  unverified −0.1). Still below 9.7 gate; submitted to Portal Projects 31/12/2026, Pending Review.

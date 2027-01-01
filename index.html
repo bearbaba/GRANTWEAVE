@@ -84,8 +84,8 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
 </aside>
 
 <main>
-  <span class="pill warn" id="deployPill">grantweave-v3.2 · Studionet deploy pending</span>
-  <span class="pill">Testnet only — no real money</span>
+  <span class="pill ok" id="deployPill">grantweave-v3.2 · live on GenLayer Studionet</span>
+  <span class="pill">Chain 61999 · contract verified below</span>
   <h1>Grant rounds where<br>the rubric is <em>published first</em>.</h1>
   <p class="lede">A sponsor funds a pool (0.01–100 GEN) and locks a rubric that cannot change. Applicants submit one proposal each, pinning one verbatim sentence from their proposal page. After the deadline, GenLayer validators fetch each page, check the pinned quote deterministically, then score impact, feasibility, originality and budget realism (30/30/20/20) in consensus. The contract then splits the pool proportionally to score, capped per applicant, with capped surplus redistributed — and holds tranche 2 until the milestone evidence is judged, with an appeal window before any partial clawback settles.</p>
 
@@ -100,7 +100,7 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
 
   <section id="board" class="card">
     <h2>Live board</h2>
-    <p>Reads <span class="mono">get_stats</span>, <span class="mono">get_round</span>, <span class="mono">list_proposals</span> and <span class="mono">get_proposal_status</span> from the Studionet contract — no wallet needed, nothing here is mock state. The contract has no round-list view, so the board auto-loads <span class="mono">v32-demo</span> and <span class="mono">v32-demo</span> plus any round ID you look up (kept in this browser only). The board reads the live v3.2 contract <span class="mono">0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15</span>.</p>
+    <p>Reads <span class="mono">get_stats</span>, <span class="mono">get_round</span>, <span class="mono">list_proposals</span> and <span class="mono">get_proposal_status</span> from the Studionet contract — no wallet needed, nothing here is mock state. The contract has no round-list view, so the board auto-loads <span class="mono">v32-demo</span> plus any round ID you look up (kept in this browser only). The board reads the live v3.2 contract <span class="mono">0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15</span>.</p>
     <div class="stats" id="stats"><div class="stat"><small>Loading</small><strong>…</strong></div></div>
     <form id="lookupForm"><div class="row2">
       <div><label>Look up a round ID</label><input id="lookupId" placeholder="v32-demo"></div>
@@ -233,12 +233,12 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
 
   <section id="evidence" class="card">
     <h2>On-chain evidence — Studionet</h2>
-    <p>Protocol <span class="mono">grantweave-v3.2</span>, live on Studionet at <span class="mono">0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15</span>. Round v32-demo: scores 64/51/51, allocations 0.06/0.12/0.12 GEN residual 0, alpha EVIDENCE_MISMATCH, beta NONE reclaim by third party, alpha reclaim/judge after hard deadline rejected, settle_inconclusive split 0.015/0.015 GEN exactly, double settle rejected, conserved=true. Full list artifacts/evidence-v31.json (70 txs).</p>
+    <p>Protocol <span class="mono">grantweave-v3.2</span>, live on Studionet at <a class="mono" href="https://explorer-studio.genlayer.com/address/0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15">0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15</a>. Round <span class="mono">v32-demo</span> (threshold 60, pool 0.30 GEN): alpha scored <b>66</b> and was allocated <b>0.06 GEN</b>; beta <b>57</b> and gamma <b>51</b> were below threshold and allocated <b>0</b>; <b>0.24 GEN</b> returned to the sponsor. Alpha's wrong-hash milestone was EVIDENCE_MISMATCH; reclaim and judging after the hard deadline were rejected; <span class="mono">settle_inconclusive</span> split the locked 0.03 GEN exactly 0.015/0.015; double settlement was rejected. Final stats: deposited 0.41 / held 0.11 / credits 0 / withdrawn 0.30 GEN, conserved=true, contract balance 0.11 GEN == held. Same-evidence variance n=7: [70, 84, 84, 86, 81, 85, 80], mean 81.4, stdev 5.07. Injection proposals scored 51/55/36, all below threshold. Full evidence: <a href="https://github.com/bearbaba/GRANTWEAVE/blob/main/artifacts/evidence-v32.json">artifacts/evidence-v32.json</a> (50 txs: 47 FINISHED_WITH_RETURN, 3 intentional blocked).</p>
     <table><thead><tr><th>Step</th><th>Transaction</th><th>Result</th></tr></thead><tbody>
-      <tr><td>Deploy v3.1</td><td class="mono">0x517c37f8…</td><td>FINISHED_WITH_RETURN</td></tr>
-      <tr><td>Finalize v32-demo</td><td class="mono">0x35ec2540…</td><td>allocations residual 0</td></tr>
-      <tr><td>Settle inconclusive alpha</td><td class="mono">0x4edc1024…</td><td>0.015 / 0.015 GEN split</td></tr>
-      <tr><td>Reclaim alpha (blocked)</td><td class="mono">0x0e49bd2c…</td><td>FINISHED_WITH_ERROR</td></tr>
+      <tr><td>Deploy v3.2</td><td class="mono"><a href="https://explorer-studio.genlayer.com/tx/0x71dd929ec196ad2fb31f8ef09877933d961cdba51704669e74b1f64964e08a5b">0x71dd929e…</a></td><td>FINISHED_WITH_RETURN</td></tr>
+      <tr><td>Finalize v32-demo</td><td class="mono"><a href="https://explorer-studio.genlayer.com/tx/0x9b54cb8de4baefeb6462a2e65f750b32673cb1110b87ffaaf8e4323c2300e8f4">0x9b54cb8d…</a></td><td>alpha 0.06 · beta 0 · gamma 0 · sponsor remainder 0.24 GEN</td></tr>
+      <tr><td>Settle inconclusive alpha</td><td class="mono"><a href="https://explorer-studio.genlayer.com/tx/0xd650f4340ec87ceeef3e6527c76b742d9ad4868fbc1478fd1c730bf7e6e3b169">0xd650f434…</a></td><td>0.015 / 0.015 GEN split</td></tr>
+      <tr><td>Reclaim alpha (blocked)</td><td class="mono"><a href="https://explorer-studio.genlayer.com/tx/0x2ace6e30dbefd048105b91a3d7063dc1d8edbc8def8037f19d0443be6c315b18">0x2ace6e30…</a></td><td>FINISHED_WITH_ERROR</td></tr>
     </tbody></table>
     <p style="margin-top:14px"><b>How to verify:</b> the board reads <span class="mono">get_stats</span> (protocol, deposited / held / credits / withdrawn, conservation flag), each round's rubric and terms hashes, allowlist, pinned-quote hashes, score/appeal status and milestone state straight from the contract — compare them against the explorer for the same address. Nothing on this page is mock state.</p>
   </section>
@@ -262,7 +262,7 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
     <h3>Stated plainly</h3>
     <p><b>Evidence binding:</b> applicants commit SHA-256 of the full normalized visible excerpt fed to the LLM plus a pinned quote; validators verify both deterministically before any LLM call. Swapping the page while keeping the quote is EVIDENCE_MISMATCH. The excerpt bound is 4,000 characters.</p>
     <p><b>Sybil residual:</b> one proposal per address, single-use URL/summary and the near-duplicate check stop copy-paste and lightly-reworded duplicates, but the same person with two addresses and two genuinely different proposals is not detectable on-chain. Caps (sponsor may set 5%), the score threshold and an optional allowlist bound extraction; they do not eliminate it — and trusting an allowlist means trusting the sponsor's eligibility process.</p>
-    <p><b>LLM variance:</b> rubric scoring is subjective. Validators must agree within ±10 total and ±20 per criterion (milestone: same verdict, completion within 15 points); disagreement is an undetermined transaction that moves no money and consumes no attempt, so funds stay safe — but frequent disagreement would stall rounds, which is a liveness risk, not a safety one. No variance distribution is claimed here; judge it from live rounds once v2 is deployed.</p>
+    <p><b>LLM variance:</b> rubric scoring is subjective. Validators must agree within ±10 total and ±20 per criterion (milestone: same verdict, completion within 15 points); disagreement is an undetermined transaction that moves no money and consumes no attempt, so funds stay safe — but frequent disagreement would stall rounds, which is a liveness risk, not a safety one. Live v3.2 same-evidence variance is n=7, mean 81.4, stdev 5.07, range 70–86; that is a measured sample, not a guaranteed distribution.</p>
     <p><b>Inconclusive milestone evidence:</b> fetch errors, pin mismatches and evidence mismatches are never reclaimable. They settle only via settle_inconclusive at/after the hard settlement deadline, splitting by the pre-committed ratio. Reclaim exists only when no milestone evidence was submitted by the deadline (state NONE); anyone may call it and the money always goes to the sponsor. Judging and appeal close at the hard deadline.</p>
   </section>
 
@@ -274,14 +274,12 @@ footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.65;max-widt
 </main></div>
 
 <script>
-/* ===== CONFIG — grantweave-v3.2 on Studionet =====
-   TODO(deploy): replace the zero placeholder below with the deployed
-   grantweave-v3.2 address. Sidebar, board, forms and evidence all read
-   this one constant; nothing else needs editing. */
+/* ===== CONFIG — grantweave-v3.2 live on Studionet =====
+   Sidebar, board, forms and evidence all read this one constant. */
 const CONTRACT_ADDRESS = "0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15"; // grantweave-v3.2, Studionet
 const CHAIN_ID = 61999;                 // GenLayer Studionet (0xf22f; 4221 is Clarke)
 const EXPLORER = "https://explorer-studio.genlayer.com";
-const DEFAULT_ROUNDS = ["v32-demo", "v31-var-01"];
+const DEFAULT_ROUNDS = ["v32-demo"];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const short = a => a && a.length > 14 ? a.slice(0,8)+"…"+a.slice(-6) : a;

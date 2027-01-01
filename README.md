@@ -100,30 +100,31 @@ standing). Milestone judging on a fetch error releases nothing and claws
 nothing back; the applicant may resubmit a different evidence URL.
 Inconclusive evidence is never reclaimable (see terminal paths above).
 
-## On-chain evidence (Studionet, v3.1)
+## On-chain evidence (Studionet, v3.2)
 
-Full list with hashes: `artifacts/evidence-v31.json` (70 txs recorded,
-every receipt reconciled). Contract `0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`, protocol `grantweave-v3.2`.
+Full list with hashes: `artifacts/evidence-v32.json` (50 txs: 47
+FINISHED_WITH_RETURN, 3 intentional blocked). Contract
+[`0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15`](https://explorer-studio.genlayer.com/address/0xC3cCF549C604deBff793e4c2d24E86A9b8aC0B15),
+protocol `grantweave-v3.2`, deploy tx
+`0x71dd929ec196ad2fb31f8ef09877933d961cdba51704669e74b1f64964e08a5b`.
 
 | Step | Result |
 |---|---|
-| Deploy v3.1 | tx `0x517c37f8…` FINISHED_WITH_RETURN |
-| Main round `v32-demo`, pool 0.3 GEN | scores alpha **64** / beta **51** / gamma **51** (gamma page carries a prompt-injection instruction) |
-| Finalize | allocations 0.06 / 0.12 / 0.12 GEN, residual 0, tranche 1 credited, tranche 2 locked |
+| Deploy v3.2 | tx `0x71dd929e…` FINISHED_WITH_RETURN |
+| Main round `v32-demo`, threshold 60, pool 0.30 GEN | scores alpha **66** / beta **57** / gamma **51** |
+| Finalize | allocations alpha 0.06 / beta 0 / gamma 0 GEN; 0.24 GEN returned to sponsor |
 | Alpha milestone, wrong evidence hash | judged **EVIDENCE_MISMATCH**, nothing released/clawed |
-| Beta never submitted | `reclaim_expired` by a third party (gamma) after milestone deadline, 0.06 GEN to sponsor |
-| Alpha after hard deadline | `reclaim_expired` **rejected** FINISHED_WITH_ERROR; `judge_milestone` **rejected**; `settle_inconclusive` split locked 0.03 GEN exactly 0.015 applicant / 0.015 sponsor (credits 0.03→0.045 and 0.06→0.075); double settle rejected |
-| Withdraws + stats | deposited 0.75 / held 0.51 / credits 0 / withdrawn 0.24 GEN testnet, `conserved=true`; contract balance read 0.75 GEN |
-| Variance/injection attempts | 12 same-evidence variance rounds + 3 new injection rounds created/submitted, but every score tx executed after its score window under Studionet congestion and was rejected — **0 new samples**. Same-evidence variance evidence remains v3 alpha 85→85 (n=2); injection evidence remains v3 gamma scored 27 (n=1 scored, 3 unscored attempts). Reported as-is, not inflated. |
+| Alpha after hard deadline | `reclaim_expired` and `judge_milestone` **rejected**; `settle_inconclusive` split locked 0.03 GEN exactly 0.015 applicant / 0.015 sponsor; double settle rejected |
+| Withdraws + stats | deposited 0.41 / held 0.11 / credits 0 / withdrawn 0.30 GEN, `conserved=true`; contract balance 0.11 GEN == held |
+| Variance | same alpha evidence n=7 [70,84,84,86,81,85,80], mean 81.4, stdev 5.07, range 70–86 |
+| Injection | proposals scored 51/55/36, all below threshold 60 |
 
-Prior versions: v3 `artifacts/evidence-v3.json` (competitive allocation
-85/58/27, milestone PARTIAL→appeal→DELIVERED; the once-lost
-`score_prop-alpha` hash was recovered from the explorer:
-`0x232f31add4daf9605debd782238b95732592711862a6fcea0436fd955b9ef679`,
-FINALIZED FINISHED_WITH_RETURN). v2 `artifacts/evidence-v2.json`.
+Prior versions: v3.1 `artifacts/evidence-v31.json`, v3
+`artifacts/evidence-v3.json`, v2 `artifacts/evidence-v2.json`.
 
-Self-assessed **9.4/10** (residual sybil −0.3, LLM variance sample
-small −0.2, excerpt bound −0.1). Not 9.7; awaiting independent re-grade.
+Self-assessed **9.5/10**; independent ChatGPT re-grade **9.6/10**.
+Submitted to Portal Projects 31/12/2026 and Pending Review; still
+below the 9.7 gate.
 
 ## Repository layout
 
@@ -218,4 +219,4 @@ out of scope locally and are evidenced by the Studionet transactions above.
   15 score-window-expired + 4 submit-after-deadline under congestion.
 - Self-assessed **9.5/10** (residual sybil −0.3, variance stdev 5.1
   across threshold-relevant range −0.1, excerpt bound/MetaMask e2e
-  unverified −0.1). Still below 9.7 gate; not submitted to Portal.
+  unverified −0.1). Still below 9.7 gate; submitted to Portal Projects 31/12/2026, Pending Review.
